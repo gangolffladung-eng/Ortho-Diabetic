@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT-DiabCare Pro – Orthopädietechnische Befundung &amp; Hilfsmittelversorgung (DFS)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       BASIS-STYLING & DRUCK-LAYOUT (A4-OPTIMIERT)
+       ========================================================================== */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tab-Animation */
+    .tab-panel {
+      display: none;
+      animation: fadeSlide 0.18s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Interaktive SVG-Zonen */
+    .svg-zone {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .svg-zone:hover .zone-ring {
+      stroke-width: 2.8;
+      transform: scale(1.12);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .svg-zone.selected .zone-ring {
+      stroke: #0f172a;
+      stroke-width: 3;
+    }
+
+    /* Custom Scrollbar für Tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* A4-Druck-Layout */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 9.5pt !important;
+        line-height: 1.38 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .tab-panel {
+        display: none !important;
+      }
+      #panel-5 {
+        display: block !important;
+      }
+      #reportPaper {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- ========================================================================
+       HEADER & WERKZEUGLEISTE
+       ======================================================================== -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600/20 border border-teal-400/40 flex items-center justify-center shrink-0">
+          <!-- Orthopädietechnik / Fuß-Fadenkreuz Icon -->
+          <svg class="w-6 h-6 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+            <circle cx="12" cy="12" r="6"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">OT-DiabCare Pro</h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30">
+              Meisterbetrieb / Sanitätshaus
+            </span>
+          </div>
+          <p class="text-xs text-slate-300">Orthopädietechnische Befundung &amp; Hilfsmittelversorgung beim Diabetischen Fußsyndrom (PG 31 / 23 / 08)</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnLoadDemo" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">
+          <svg class="w-4 h-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+          Demo-Fall laden
+        </button>
+        <button type="button" id="btnOpenJson" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          JSON Export/Import
+        </button>
+        <button type="button" id="btnCopyKv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          KV-Begründung kopieren
+        </button>
+        <button type="button" id="btnPrintDoc" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-sm transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          A4-Bericht drucken / PDF
+        </button>
+        <button type="button" id="btnOpenReset" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/80 text-rose-200 border border-rose-700/60 transition" title="Neuen Fall anlegen">
+          Neu
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       LIVE-RISIKO- & STATUSLEISTE
+       ======================================================================== -->
+  <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="badgeTopRiskType" class="px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          OT/OST-Risikotyp 0
+        </span>
+        <span id="badgeTopIwgdf" class="px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-300">
+          IWGDF-Klasse 0
+        </span>
+        <span id="badgeTopPnp" class="px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          PNP / LOPS: Nein
+        </span>
+        <span id="badgeTopPavk" class="px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          pAVK / ABI: Unauffällig
+        </span>
+        <span id="badgeTopCharcot" class="hidden px-2.5 py-1 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-400 animate-pulse">
+          WARNUNG: V. a. akute DNOAP / Charcot (&Delta;T &gt;2 °C)!
+        </span>
+      </div>
+      <div class="flex items-center gap-2 text-slate-500">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="autoSaveLabel">Lokal gespeichert (Offline-Modus aktiv)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       HAUPTCONTAINER & TAB-NAVIGATION
+       ======================================================================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
+    <nav class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-4 no-print" role="tablist">
+      <button type="button" class="tab-btn active flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-700 text-white shadow-sm whitespace-nowrap transition" data-tab="1">
+        <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">1</span>
+        Stammdaten &amp; Verordnung
+      </button>
+      <button type="button" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-teal-600 whitespace-nowrap transition" data-tab="2">
+        <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px]">2</span>
+        Angiologie &amp; Neurologie (OT-Check)
+      </button>
+      <button type="button" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-teal-600 whitespace-nowrap transition" data-tab="3">
+        <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px]">3</span>
+        Interaktives Fuß- &amp; Statik-Schema
+      </button>
+      <button type="button" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-teal-600 whitespace-nowrap transition" data-tab="4">
+        <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px]">4</span>
+        Risikoklasse &amp; Versorgung (PG 31/23/08)
+      </button>
+      <button type="button" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-teal-600 whitespace-nowrap transition" data-tab="5">
+        <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px]">5</span>
+        KV-Begründung &amp; A4-Bericht
+      </button>
+    </nav>
+
+    <form id="otForm" autocomplete="off">
+      <!-- ====================================================================
+           TAB 1: STAMMDATEN, KOSTENTRÄGER & VERSORGUNGSANLASS
+           ==================================================================== -->
+      <section class="tab-panel active" id="panel-1">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">1.1 Patientendaten &amp; Kostenträger</h2>
+              <p class="text-xs text-slate-500">Angaben gemäß Muster 16 / eVerordnung zur Kostenvoranschlags-Erstellung</p>
+            </div>
+            <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200">Pflichtangaben für KV</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="patName">Name, Vorname des Versicherten</label>
+              <input type="text" id="patName" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. Becker, Wolfgang" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="patDob">Geburtsdatum <span id="ageBadge" class="text-slate-400 font-normal"></span></label>
+              <input type="date" id="patDob" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="patInsurance">Krankenkasse / Kostenträger</label>
+              <input type="text" id="patInsurance" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. AOK Niedersachsen / TK / Barmer" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="patInsNumber">Versichertennummer / Kassen-IK</label>
+              <input type="text" id="patInsNumber" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. A123456789" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="patAddress">Anschrift / Telefon (für Rückfragen)</label>
+              <input type="text" id="patAddress" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="Musterstraße 12, 26382 Wilhelmshaven" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="otMaster">Verantwortlicher OT-Meister / OST-Meister</label>
+              <input type="text" id="otMaster" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. M. Möller, Orthopädietechniker-Meister" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-base font-bold text-slate-900">1.2 Ärztliche Verordnung, ICD-10 &amp; Versorgungsanlass</h2>
+            <p class="text-xs text-slate-500">Verordnerdaten, Diagnoseschlüssel und anamnestische Vorversorgung</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="prescriber">Verordnender Arzt / Fachrichtung</label>
+              <input type="text" id="prescriber" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. Dr. med. S. Vogt (Diabetologie DDG)" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="rxDate">Verordnungsdatum</label>
+              <input type="date" id="rxDate" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="examDate">Befundungsdatum (Sanitätshaus)</label>
+              <input type="date" id="examDate" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="icdCodes">Diagnose(n) &amp; ICD-10-Schlüssel</label>
+              <input type="text" id="icdCodes" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. E11.74, G63.2, I70.21, L97" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" class="icd-chip text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-100 text-slate-700 border border-slate-300" data-icd="E11.74 (DM Typ 2 mit DFS)">+ E11.74 (DFS)</button>
+                <button type="button" class="icd-chip text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-100 text-slate-700 border border-slate-300" data-icd="E11.61 (DM mit Charcot-Arthropathie)">+ E11.61 (Charcot)</button>
+                <button type="button" class="icd-chip text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-100 text-slate-700 border border-slate-300" data-icd="G63.2 (Diabetische Polyneuropathie)">+ G63.2 (PNP)</button>
+                <button type="button" class="icd-chip text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-100 text-slate-700 border border-slate-300" data-icd="I70.2- (pAVK untere Extremität)">+ I70.2- (pAVK)</button>
+                <button type="button" class="icd-chip text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-teal-100 text-slate-700 border border-slate-300" data-icd="L97 (Ulcus cruris / Fußulkus)">+ L97 (Ulkus)</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="supplyReason">Versorgungsanlass</label>
+              <select id="supplyReason" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none">
+                <option value="Erstversorgung bei Risikofuß (Prophylaxe / Druckumverteilung)">Erstversorgung bei Risikofuß (Prophylaxe / Druckumverteilung)</option>
+                <option value="Folgeversorgung (Verschleiß / Ablauf der Gebrauchszeit / Befundänderung)">Folgeversorgung (Verschleiß / Ablauf der Gebrauchszeit / Befundänderung)</option>
+                <option value="Akutversorgung / Ulkusentlastung (Sofortmaßnahme)">Akutversorgung / Ulkusentlastung (Sofortmaßnahme)</option>
+                <option value="Wechselversorgung (Zweitversorgung aus hygienischen/therapeutischen Gründen)">Wechselversorgung (Zweitversorgung aus hygienischen Gründen)</option>
+                <option value="Reparatur / Bettungserneuerung / Zurichtungsanpassung">Reparatur / Bettungserneuerung / Zurichtungsanpassung</option>
+              </select>
+              <label class="block text-xs font-semibold text-slate-700 mt-3 mb-1" for="dmDuration">Diabetes-Typ &amp; Erkrankungsdauer</label>
+              <input type="text" id="dmDuration" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. Diabetes mellitus Typ 2 seit 16 Jahren (ICT)" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="prevSupply">Bisherige Hilfsmittelversorgung &amp; Zustand</label>
+              <textarea id="prevSupply" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. Konfektionsschuhe mit weichem Oberleder; keine DAF vorhanden, deutliche Druckspuren im Vorfußbereich..."></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="complianceStatus">Compliance, Sehvermögen &amp; Häusliches Umfeld</label>
+              <textarea id="complianceStatus" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none" placeholder="z. B. Patient kooperativ, trägt Hausschuhe nicht konsequent (Aufklärung erforderlich); Visus durch Retinopathie leicht reduziert..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="switchTab(2)" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm transition">
+            Weiter zu Angiologie &amp; Neurologie (OT-Check) &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 2: ANGIOLOGISCHER & NEUROLOGISCHER STATUS (OT-PRAXIS-CHECK)
+           ==================================================================== -->
+      <section class="tab-panel" id="panel-2">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">2.1 Angiologischer &amp; Neurologischer Praxis-Check (Seitengetrennt)</h2>
+              <p class="text-xs text-slate-500">Essenzielle Parameter für Bettungshärte (Shore A), Schaftpolsterung, Abrollung und Kompressionstauglichkeit</p>
+            </div>
+          </div>
+
+          <!-- Kritische Ischämie Warnbox -->
+          <div id="criticalIschemiaBanner" class="hidden mb-5 p-4 rounded-xl bg-rose-50 border-2 border-rose-500 text-rose-900">
+            <div class="flex items-start gap-3">
+              <svg class="w-6 h-6 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <div>
+                <h3 class="font-extrabold text-sm uppercase tracking-wide text-rose-800">ACHTUNG: Kritische Extremitäten-Ischämie (ABI &lt; 0,50)!</h3>
+                <p class="text-xs mt-1 leading-relaxed">
+                  <strong>Kontraindikation für Kompressionsversorgung!</strong> Äußerste Vorsicht bei Schaftabschlüssen, Laschenpolsterung und Korrekturdruck: Ausschließlich druckfreie Weichbettung (15–20° Shore A) ohne einschnürende Verschlüsse verwenden. Umgehende gefäßchirurgische / angiologische Vorstellung veranlassen!
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- RECHTS -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="flex items-center justify-between border-b-2 border-teal-600 pb-2 mb-3">
+                <span class="font-extrabold text-sm uppercase tracking-wide text-teal-800">Rechter Fuß (Dexter)</span>
+                <span id="sideSummaryR" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Unauffällig</span>
+              </div>
+
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">A. pAVK-Screening (Durchblutung)</h3>
+              <div class="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="pulseAdpR">A. dorsalis pedis (ADP)</label>
+                  <select id="pulseAdpR" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                    <option value="tastbar">Gut tastbar</option>
+                    <option value="abgeschwächt">Abgeschwächt tastbar</option>
+                    <option value="nicht tastbar">Nicht tastbar</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="pulseAtpR">A. tibialis posterior (ATP)</label>
+                  <select id="pulseAtpR" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                    <option value="tastbar">Gut tastbar</option>
+                    <option value="abgeschwächt">Abgeschwächt tastbar</option>
+                    <option value="nicht tastbar">Nicht tastbar</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="abiR">ABI-Wert</label>
+                  <input type="number" step="0.01" id="abiR" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" placeholder="1.05" />
+                  <span id="abiAmpelR" class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Keine Angabe</span>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="rekapR">Rekap.-Zeit</label>
+                  <select id="rekapR" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="< 2 Sek. (normal)">&lt; 2 Sek. (normal)</option>
+                    <option value="2–3 Sek. (verzögert)">2–3 Sek. (verzögert)</option>
+                    <option value="> 3 Sek. (pathologisch)">&gt; 3 Sek. (pathol.)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="trophikR">Trophik / Haut</label>
+                  <select id="trophikR" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="Intakt, warm, rosig">Intakt, warm, rosig</option>
+                    <option value="Kühl, blass/livide">Kühl, blass/livide</option>
+                    <option value="Atrophisch, haarlos">Atrophisch, haarlos</option>
+                    <option value="Überwärmt / gerötet">Überwärmt / gerötet</option>
+                  </select>
+                </div>
+              </div>
+
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">B. PNP-Screening (Schutzsensibilität)</h3>
+              <div class="mb-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">10g-Semmes-Weinstein-Monofilament (wahrgenommene Punkte):</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfR_d1" checked class="accent-teal-600" /> Dig. I
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfR_mfk1" checked class="accent-teal-600" /> MFK I
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfR_mfk3" checked class="accent-teal-600" /> MFK III
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfR_mfk5" checked class="accent-teal-600" /> MFK V
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfR_heel" checked class="accent-teal-600" /> Ferse
+                  </label>
+                </div>
+                <p id="mfHintR" class="text-[11px] text-emerald-700 font-semibold mt-1">5/5 Punkten wahrgenommen (Schutzsensibilität intakt)</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="vibR">128-Hz-Stimmgabel</label>
+                  <select id="vibR" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
+                    <option value="8">8/8 (Normal)</option>
+                    <option value="7">7/8 (Normal)</option>
+                    <option value="6">6/8 (Normal)</option>
+                    <option value="5">5/8 (Grenzwertig)</option>
+                    <option value="4">4/8 (Warnung ≤4/8)</option>
+                    <option value="3">3/8 (Pathologisch)</option>
+                    <option value="2">2/8 (Pathologisch)</option>
+                    <option value="1">1/8 (Schwer pathol.)</option>
+                    <option value="0">0/8 (Pallanästhesie)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="tempR">Tip-Therm</label>
+                  <select id="tempR" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="intakt">Intakt</option>
+                    <option value="abgeschwächt">Abgeschwächt</option>
+                    <option value="aufgehoben">Aufgehoben</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="asrR">ASR (Reflex)</label>
+                  <select id="asrR" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="auslösbar">Auslösbar</option>
+                    <option value="abgeschwächt">Abgeschwächt</option>
+                    <option value="erloschen">Erloschen</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- LINKS -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="flex items-center justify-between border-b-2 border-sky-600 pb-2 mb-3">
+                <span class="font-extrabold text-sm uppercase tracking-wide text-sky-800">Linker Fuß (Sinister)</span>
+                <span id="sideSummaryL" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Unauffällig</span>
+              </div>
+
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">A. pAVK-Screening (Durchblutung)</h3>
+              <div class="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="pulseAdpL">A. dorsalis pedis (ADP)</label>
+                  <select id="pulseAdpL" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                    <option value="tastbar">Gut tastbar</option>
+                    <option value="abgeschwächt">Abgeschwächt tastbar</option>
+                    <option value="nicht tastbar">Nicht tastbar</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="pulseAtpL">A. tibialis posterior (ATP)</label>
+                  <select id="pulseAtpL" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium">
+                    <option value="tastbar">Gut tastbar</option>
+                    <option value="abgeschwächt">Abgeschwächt tastbar</option>
+                    <option value="nicht tastbar">Nicht tastbar</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="abiL">ABI-Wert</label>
+                  <input type="number" step="0.01" id="abiL" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" placeholder="1.02" />
+                  <span id="abiAmpelL" class="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Keine Angabe</span>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="rekapL">Rekap.-Zeit</label>
+                  <select id="rekapL" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="< 2 Sek. (normal)">&lt; 2 Sek. (normal)</option>
+                    <option value="2–3 Sek. (verzögert)">2–3 Sek. (verzögert)</option>
+                    <option value="> 3 Sek. (pathologisch)">&gt; 3 Sek. (pathol.)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="trophikL">Trophik / Haut</label>
+                  <select id="trophikL" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="Intakt, warm, rosig">Intakt, warm, rosig</option>
+                    <option value="Kühl, blass/livide">Kühl, blass/livide</option>
+                    <option value="Atrophisch, haarlos">Atrophisch, haarlos</option>
+                    <option value="Überwärmt / gerötet">Überwärmt / gerötet</option>
+                  </select>
+                </div>
+              </div>
+
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">B. PNP-Screening (Schutzsensibilität)</h3>
+              <div class="mb-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">10g-Semmes-Weinstein-Monofilament (wahrgenommene Punkte):</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfL_d1" checked class="accent-sky-600" /> Dig. I
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfL_mfk1" checked class="accent-sky-600" /> MFK I
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfL_mfk3" checked class="accent-sky-600" /> MFK III
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfL_mfk5" checked class="accent-sky-600" /> MFK V
+                  </label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-300 text-xs cursor-pointer">
+                    <input type="checkbox" id="mfL_heel" checked class="accent-sky-600" /> Ferse
+                  </label>
+                </div>
+                <p id="mfHintL" class="text-[11px] text-emerald-700 font-semibold mt-1">5/5 Punkten wahrgenommen (Schutzsensibilität intakt)</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="vibL">128-Hz-Stimmgabel</label>
+                  <select id="vibL" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
+                    <option value="8">8/8 (Normal)</option>
+                    <option value="7">7/8 (Normal)</option>
+                    <option value="6">6/8 (Normal)</option>
+                    <option value="5">5/8 (Grenzwertig)</option>
+                    <option value="4">4/8 (Warnung ≤4/8)</option>
+                    <option value="3">3/8 (Pathologisch)</option>
+                    <option value="2">2/8 (Pathologisch)</option>
+                    <option value="1">1/8 (Schwer pathol.)</option>
+                    <option value="0">0/8 (Pallanästhesie)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="tempL">Tip-Therm</label>
+                  <select id="tempL" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="intakt">Intakt</option>
+                    <option value="abgeschwächt">Abgeschwächt</option>
+                    <option value="aufgehoben">Aufgehoben</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="asrL">ASR (Reflex)</label>
+                  <select id="asrL" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+                    <option value="auslösbar">Auslösbar</option>
+                    <option value="abgeschwächt">Abgeschwächt</option>
+                    <option value="erloschen">Erloschen</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Eigenwahrnehmung / Sturzrisiko & Hauttemperatur-Messung (IR-Thermometer) -->
+          <div class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="skinTempDiff">Oberflächentemperatur (IR-Thermometer R / L)</label>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.1" id="tempValR" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" placeholder="Rechts °C (29.4)" />
+                <span class="text-xs text-slate-400">vs.</span>
+                <input type="number" step="0.1" id="tempValL" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" placeholder="Links °C (29.6)" />
+              </div>
+              <p id="tempDiffHint" class="text-[11px] text-slate-500 mt-1">Seitendifferenz &gt; 2,0 °C = Warnzeichen für akute DNOAP / Infektion!</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="proprioception">Tiefensensibilität / Eigenwahrnehmung &amp; Stand</label>
+              <select id="proprioception" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <option value="Intakt, sicherer Einbein-/Zweibeinstand">Intakt, sicherer Einbein-/Zweibeinstand</option>
+                <option value="Leicht gestört, unsicher bei geschlossenen Augen">Leicht gestört, unsicher bei geschlossenen Augen</option>
+                <option value="Deutlich gestört (sensorische Ataxie)">Deutlich gestört (sensorische Ataxie)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="fallRisk">Sturzrisiko (für Sohlenaufbau / Abrollwinkel relevant)</label>
+              <select id="fallRisk" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <option value="Gering (freier, sicherer Gang)">Gering (freier, sicherer Gang)</option>
+                <option value="Mäßig (moderater Abrollwinkel, breite Auftrittsfläche)">Mäßig (moderater Abrollwinkel, breite Auftrittsfläche)</option>
+                <option value="Hoch (Standsicherheit priorisieren, keine extreme Rolle!)">Hoch (Standsicherheit priorisieren, keine extreme Rolle!)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between">
+          <button type="button" onclick="switchTab(1)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+            &larr; Zurück
+          </button>
+          <button type="button" onclick="switchTab(3)" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm transition">
+            Weiter zu Interaktivem Fuß- &amp; Statik-Schema &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 3: INTERAKTIVES FUSS- & STATIK-SCHEMA (PLANTAR & DORSAL R/L)
+           ==================================================================== -->
+      <section class="tab-panel" id="panel-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">3.1 Interaktives Fuß- &amp; Läsions-Schema (Plantar- &amp; Dorsalansicht R/L)</h2>
+              <p class="text-xs text-slate-500">Klicken Sie auf eine anatomische Zone im SVG-Schema, um Befund-Marker (Hyperkeratose, Ulkus, Deformität, Teilamputation, Charcot) zuzuweisen.</p>
+            </div>
+            <!-- Legende -->
+            <div class="flex flex-wrap gap-2 text-[11px] font-semibold">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Hyperkeratose</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100 text-rose-800"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Aktives Ulkus</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>Narbe / Abgeheilt</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-800"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>Deformität / Charcot</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-200 text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-slate-800"></span>TeResektion/Amp.</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- SVG-Grafik (7 Spalten) -->
+            <div class="xl:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center">
+              <svg id="footSchemaSvg" viewBox="0 0 680 340" class="w-full max-w-2xl h-auto select-none" aria-label="Interaktives Fußschema Plantar und Dorsal Rechts und Links">
+                <!-- Spalten-Überschriften -->
+                <text x="170" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">PLANTARANSICHT (Sohle)</text>
+                <text x="510" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">DORSALANSICHT (Fußrücken)</text>
+                <line x1="340" y1="12" x2="340" y2="330" stroke="#cbd5e1" stroke-dasharray="4 4" stroke-width="1.5"/>
+
+                <text x="95" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">RECHTS (R)</text>
+                <text x="245" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">LINKS (L)</text>
+                <text x="435" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">RECHTS (R)</text>
+                <text x="585" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">LINKS (L)</text>
+
+                <!-- 1. PLANTAR RECHTS (Großzehe innen = rechts bei x=116) -->
+                <path d="M95,54 C122,54 138,76 135,122 C132,164 124,202 127,244 C129,282 115,314 93,314 C71,314 60,284 63,244 C66,202 55,162 55,122 C55,78 72,54 95,54 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+                <ellipse cx="118" cy="65" rx="10" ry="14" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="100" cy="61" rx="6" ry="10" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="86" cy="64" rx="5.5" ry="9.5" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="73" cy="70" rx="5" ry="9" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="62" cy="80" rx="4.5" ry="8" fill="#e2e8f0" stroke="#94a3b8"/>
+
+                <!-- 2. PLANTAR LINKS (Großzehe innen = links bei x=224) -->
+                <path d="M245,54 C268,54 285,78 285,122 C285,162 274,202 277,244 C280,284 269,314 247,314 C225,314 211,282 213,244 C216,202 208,164 205,122 C202,76 218,54 245,54 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+                <ellipse cx="222" cy="65" rx="10" ry="14" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="240" cy="61" rx="6" ry="10" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="254" cy="64" rx="5.5" ry="9.5" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="267" cy="70" rx="5" ry="9" fill="#e2e8f0" stroke="#94a3b8"/>
+                <ellipse cx="278" cy="80" rx="4.5" ry="8" fill="#e2e8f0" stroke="#94a3b8"/>
+
+                <!-- 3. DORSAL RECHTS (Blick von oben: Großzehe innen = links bei x=414) -->
+                <path d="M435,54 C458,54 475,78 475,122 C475,162 464,202 467,244 C470,284 459,314 437,314 C415,314 401,282 403,244 C406,202 398,164 395,122 C392,76 408,54 435,54 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+                <path d="M412,215 Q435,232 458,215" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+
+                <!-- 4. DORSAL LINKS (Blick von oben: Großzehe innen = rechts bei x=606) -->
+                <path d="M585,54 C612,54 628,76 625,122 C622,164 614,202 617,244 C619,282 605,314 583,314 C561,314 550,284 553,244 C556,202 545,162 545,122 C545,78 562,54 585,54 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+                <path d="M562,215 Q585,232 608,215" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+
+                <!-- Container für interaktive Zonen-Punkte (wird per JS gerendert) -->
+                <g id="svgZonesLayer"></g>
+              </svg>
+              <p class="text-[11px] text-slate-500 mt-1">Tipp: Klicken Sie auf eine beliebige Zone, um einen Befund-Marker hinzuzufügen oder zu bearbeiten.</p>
+            </div>
+
+            <!-- Marker-Editor (5 Spalten) -->
+            <div class="xl:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-800">Befund-Marker zuweisen</h3>
+                <span id="selectedZoneBadge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-teal-100 text-teal-800">Zone wählen</span>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="markerZoneSelect">Anatomische Zone</label>
+                  <select id="markerZoneSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
+                    <!-- Per JS befüllt -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="markerCategory">Befund-Kategorie</label>
+                  <select id="markerCategory" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
+                    <option value="hyperkeratose">Hyperkeratose / Schwiele / Druckstelle (Präulkus!)</option>
+                    <option value="ulkus">Aktives Ulkus (mit Wagner-Armstrong-Klassifikation)</option>
+                    <option value="narbe">Abgeheiltes Ulkus / Narbe (Rezidivrisiko!)</option>
+                    <option value="deformitaet">Deformität (Hallux valgus, Krallenzehe, Charcot-Basis)</option>
+                    <option value="amputation">Teilhöhe / Amputation (Zehe, Transmetatarsal, Chopart, Pirogoff)</option>
+                    <option value="entzuendung">Ödem / Rötung / Überwärmung (V. a. Charcot / Infekt)</option>
+                  </select>
+                </div>
+
+                <!-- Wagner-Armstrong Zusatzfelder (nur bei Ulkus sichtbar) -->
+                <div id="markerWaFields" class="hidden grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200">
+                  <div>
+                    <label class="block text-[11px] font-bold text-rose-900 mb-1" for="markerWagner">Wagner-Grad (0–5)</label>
+                    <select id="markerWagner" class="w-full rounded border border-rose-300 bg-white px-2 py-1 text-xs">
+                      <option value="0">Grad 0 (Prä-/Postulzerativ)</option>
+                      <option value="1" selected>Grad 1 (Oberflächlich)</option>
+                      <option value="2">Grad 2 (Bis Sehne/Kapsel)</option>
+                      <option value="3">Grad 3 (Bis Knochen/Gelenk)</option>
+                      <option value="4">Grad 4 (Teilfuß-Nekrose)</option>
+                      <option value="5">Grad 5 (Gesamtnekrose)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-rose-900 mb-1" for="markerArmstrong">Armstrong-Stadium (A–D)</label>
+                    <select id="markerArmstrong" class="w-full rounded border border-rose-300 bg-white px-2 py-1 text-xs">
+                      <option value="A" selected>Stadium A (Ohne Inf./Isch.)</option>
+                      <option value="B">Stadium B (+ Infektion)</option>
+                      <option value="C">Stadium C (+ Ischämie)</option>
+                      <option value="D">Stadium D (+ Inf. &amp; Isch.)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="markerNote">Spezifikation / Maße / OT-Konsequenz</label>
+                  <input type="text" id="markerNote" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" placeholder="z. B. 1,4 x 1,1 cm, plantare Weichbettung + Aussparung nötig" />
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                  <button type="button" id="btnAddMarker" class="flex-1 py-2 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">
+                    + Befund-Marker speichern
+                  </button>
+                  <button type="button" id="btnClearAllMarkers" class="py-2 px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-slate-300 text-xs font-semibold transition">
+                    Alle löschen
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabellarische Übersicht aller gesetzten Marker -->
+          <div class="mt-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Dokumentierte Lokalbefunde (für Bettungs- &amp; Schaftplanung)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="py-2 px-3 border-b border-slate-200">Seite / Ansicht</th>
+                    <th class="py-2 px-3 border-b border-slate-200">Anatomische Zone</th>
+                    <th class="py-2 px-3 border-b border-slate-200">Befund / Klassifikation</th>
+                    <th class="py-2 px-3 border-b border-slate-200">Details &amp; OT-Relevanz</th>
+                    <th class="py-2 px-3 border-b border-slate-200 text-right">Aktion</th>
+                  </tr>
+                </thead>
+                <tbody id="markersTableBody" class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td colspan="5" class="py-4 px-3 text-center text-slate-400">Noch keine Befund-Marker gesetzt. Klicken Sie oben auf eine Zone im Fußschema.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.2 Biomechanik, Statik & Gangbild -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-base font-bold text-slate-900">3.2 Biomechanik, Fußstatik &amp; Ganganalyse</h2>
+            <p class="text-xs text-slate-500">Grundlage für Fersenfassung, Längs-/Quergewölbestützung, Abrollpunkt und Beinlängenausgleich</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="hindfootR">Rückfußstellung (Rechts / Links)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="hindfootR" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+                  <option value="R: Neutral (0°)">R: Neutral</option>
+                  <option value="R: Valgus (Knickfuß)">R: Valgus</option>
+                  <option value="R: Varus">R: Varus</option>
+                </select>
+                <select id="hindfootL" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+                  <option value="L: Neutral (0°)">L: Neutral</option>
+                  <option value="L: Valgus (Knickfuß)">L: Valgus</option>
+                  <option value="L: Varus">L: Varus</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="archStatus">Längs- &amp; Quergewölbe</label>
+              <select id="archStatus" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                <option value="Regelrecht gewölbt bds.">Regelrecht gewölbt bds.</option>
+                <option value="Senk-/Spreizfuß bds. (Quergewölbe abgeflacht)">Senk-/Spreizfuß bds. (Quergewölbe abgeflacht)</option>
+                <option value="Plattfuß / Pes planovalgus">Plattfuß / Pes planovalgus</option>
+                <option value="Hohlfuß / Pes cavus (hohe Druckspitzen Vorfuß/Ferse)">Hohlfuß / Pes cavus (hohe Druckspitzen)</option>
+                <option value="Schaukelfuß / Einbruch Mittelfuß (Charcot)">Schaukelfuß / Einbruch Mittelfuß (Charcot)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="romAnkle">Beweglichkeit OSG / USG &amp; Spitzfuß</label>
+              <select id="romAnkle" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                <option value="OSG/USG frei beweglich (Dorsalextension ≥ 10°)">OSG/USG frei beweglich (DE ≥ 10°)</option>
+                <option value="Eingeschränkte Dorsalextension (< 5°, Achillessehnenverkürzung)">Eingeschränkte Dorsalextension (&lt; 5°)</option>
+                <option value="Spitzfußstellung / Pes equinus">Spitzfußstellung / Pes equinus</option>
+                <option value="Teilsteife / Arthrodese OSG/USG">Teilsteife / Arthrodese OSG/USG</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="legLengthDiff">Beinlängendifferenz (BLD)</label>
+              <input type="text" id="legLengthDiff" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs" placeholder="z. B. Keine / Links -1,0 cm (Ausgleich nötig)" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="mobilityGrade">Mobilitätsgrad &amp; Gehstrecke</label>
+              <select id="mobilityGrade" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                <option value="Uneingeschränkter Außengänger (> 1.000 m)">Uneingeschränkter Außengänger (&gt; 1.000 m)</option>
+                <option value="Limitierter Außengänger (200–1.000 m)">Limitierter Außengänger (200–1.000 m)</option>
+                <option value="Wohnungsbereich / kurze Strecken (< 200 m)">Wohnungsbereich / kurze Strecken (&lt; 200 m)</option>
+                <option value="Transfer / Rollstuhlfahrer (Lagerung/Schutz)">Transfer / Rollstuhlfahrer (Lagerung/Schutz)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="gaitNotes">Ganganalyse / Schuhverschleißbild</label>
+              <input type="text" id="gaitNotes" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs" placeholder="z. B. Vorfußlastiger Gang, fehlendes Abrollen über Dig. I" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between">
+          <button type="button" onclick="switchTab(2)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+            &larr; Zurück
+          </button>
+          <button type="button" onclick="switchTab(4)" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm transition">
+            Weiter zu Risikoklasse &amp; Versorgungskonzept &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 4: RISIKOKLASSIFIZIERUNG & VERSORGUNGSKONZEPT (PG 31 / 23 / 08)
+           ==================================================================== -->
+      <section class="tab-panel" id="panel-4">
+        <!-- Automatische Risikoklassifizierung -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">4.1 Leitliniengerechte Risikoklassifizierung (OT / OST &amp; IWGDF)</h2>
+              <p class="text-xs text-slate-500">Automatische Ableitung der Versorgungsgruppe (Typ 0 bis Typ VII) aus Ihren Untersuchungsbefunden</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" id="manualCharcotInactive" class="accent-teal-700" />
+                Inaktive Charcot-Arthropathie (Eichenholtz III)
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" id="manualCharcotActive" class="accent-rose-600" />
+                Akute Charcot-Arthropathie (Eichenholtz I/II)
+              </label>
+            </div>
+          </div>
+
+          <div id="riskSummaryCard" class="rounded-xl p-4 border-2 border-emerald-300 bg-emerald-50 text-emerald-950 mb-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider opacity-80">Ermittelte Versorgungsgruppe nach DFS-Leitlinie</div>
+                <h3 id="otRiskTitle" class="text-lg font-extrabold mt-0.5">Risikotyp 0 – Diabetes mellitus ohne PNP / pAVK</h3>
+                <p id="otRiskReason" class="text-xs mt-1">Keine Sensibilitätsstörung (LOPS), keine relevante pAVK und keine Fußdeformität dokumentiert.</p>
+              </div>
+              <div class="text-right">
+                <span id="otIwgdfTag" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-white/80 border border-current">
+                  IWGDF-Risikoklasse 0
+                </span>
+                <div id="otControlTag" class="text-[11px] font-semibold mt-1">Kontrollintervall: 1x jährlich</div>
+              </div>
+            </div>
+            <div id="otRuleRecommendation" class="mt-3 pt-2.5 border-t border-current/20 text-xs font-bold">
+              Regelversorgung: Konfektionsschuhe (ausreichend weit/weich), ggf. Spezialeinlagen (PG 08) bei statischen Beschwerden.
+            </div>
+          </div>
+
+          <!-- Referenz-Tabelle Risikotypen 0-VII -->
+          <details class="text-xs text-slate-600 bg-slate-50 rounded-xl border border-slate-200 p-3">
+            <summary class="font-bold text-slate-800 cursor-pointer">Übersicht: Risikotypen 0 bis VII für die orthopädieschuhtechnische Versorgung anzeigen</summary>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-200">
+              <div><strong>Typ 0:</strong> DM ohne PNP/pAVK &rarr; Konfektionsschuh / ggf. PG 08</div>
+              <div><strong>Typ I:</strong> DM mit PNP/pAVK ohne Deformität &rarr; Weichpolster-Konfektionsschuh / DAF</div>
+              <div><strong>Typ IIa/b:</strong> PNP/pAVK + Deformitäten (leicht/schwer) &rarr; Diabetes-Schutzschuh + DAF / Maßschuh</div>
+              <div><strong>Typ III:</strong> Z. n. plantarem Ulkus &rarr; Diabetes-Schutzschuh + DAF (ggf. Maßschuh)</div>
+              <div><strong>Typ IV:</strong> Deformitäten + Z. n. Ulkus &rarr; Orthopädischer Maßschuh + DAF</div>
+              <div><strong>Typ V:</strong> DNOAP / Charcot-Fuß &rarr; Inaktiv: Maßschuh/Orthese; Aktiv: TCC/Zweischalenorthese</div>
+              <div><strong>Typ VI:</strong> Z. n. Fußteilamputation &rarr; Maßschuh mit Vorfußersatz / Innenschuh / Orthese</div>
+              <div><strong>Typ VII:</strong> Akutes Ulkus / FLOR &rarr; Verband-/Entlastungsschuh / TCC / Walker</div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Konkrete Hilfsmittel-Empfehlung & Konstruktionsplanung -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-5">
+          <div class="border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-base font-bold text-slate-900">4.2 Hilfsmittel-Auswahl &amp; Technische Konstruktionsplanung</h2>
+            <p class="text-xs text-slate-500">Detaillierte Spezifikation für Werkstattauftrag und Kostenvoranschlag (PG 31 / PG 23 / PG 08)</p>
+          </div>
+
+          <!-- PG 31 -->
+          <div class="mb-5 p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 mb-3">A. Produktgruppe 31 – Orthopädische Schuhe, Schutzschuhe &amp; Zurichtungen</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-3 text-xs">
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Diabetes-Schutzschuh (konfektioniert, weiches Oberleder, nahtfreies Innenfutter, voluminöse Zehenbox)" class="mt-0.5 accent-teal-700" />
+                <span><strong>Diabetes-Schutzschuh (konfektioniert):</strong> Weichpolsterung, ohne störende Innennähte, ausreichende Zehenbox</span>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Diabetes-adaptierte Fußbettung (DAF) im Mehrschichtaufbau nach Abdruck/Blauabdruck/Pedographie" class="mt-0.5 accent-teal-700" />
+                <span><strong>Diabetes-adaptierte Fußbettung (DAF):</strong> Mehrschichtiger Aufbau zur plantaren Druckumverteilung</span>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Orthopädischer Maßschuh (Paar) inkl. DAF und individueller Leistenanfertigung" class="mt-0.5 accent-teal-700" />
+                <span><strong>Orthopädischer Maßschuh (Paar):</strong> Bei ausgeprägten Deformitäten, Charcot-Fuß oder Teilamputation</span>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Orthopädische Schuhzurichtung an Konfektionsschuhen (Sohlenversteifung, Abrollhilfe, Pufferabsatz)" class="mt-0.5 accent-teal-700" />
+                <span><strong>Orthopädische Schuhzurichtung:</strong> Sohlenversteifung, Abrollhilfe, Pufferabsatz</span>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Verband- / Entlastungsschuh (Vorfußentlastungsschuh / Fersenentlastungsschuh)" class="mt-0.5 accent-teal-700" />
+                <span><strong>Verband- / Entlastungsschuh:</strong> Temporäre Druckentlastung bei akutem Ulkus</span>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                <input type="checkbox" name="aidPg31" value="Vollkontakt-Entlastungsorthese / Therapie-Walker (TCC-Äquivalent)" class="mt-0.5 accent-teal-700" />
+                <span><strong>Vollkontakt-Entlastungsorthese / Walker:</strong> Maximale Ruhigstellung &amp; Entlastung (TCC-Prinzip)</span>
+              </label>
+            </div>
+
+            <!-- DAF & Sohlen-Konstruktionsdetails -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="dafMaterial">DAF-Material &amp; Shore-Härten</label>
+                <input type="text" id="dafMaterial" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" placeholder="z. B. 3-Schicht: 15° Shore PPT-Deckschicht, 25° EVA, 35° Basis" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="dafReliefZones">Entlastungszonen / Aussparungen</label>
+                <input type="text" id="dafReliefZones" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" placeholder="z. B. Weichbettung/Aussparung MFK I rechts, retrokapitale Pelotte" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="soleDesign">Abrollhilfe &amp; Sohlenaufbau</label>
+                <select id="soleDesign" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                  <option value="Keine besondere Abrollzurichtung">Keine besondere Abrollzurichtung</option>
+                  <option value="Ballenrolle mit Sohlenversteifung (Vorfußentlastung)">Ballenrolle + Sohlenversteifung (Vorfußentlastung)</option>
+                  <option value="Schmetterlingsrolle (gezielte Entlastung MFK II–IV)">Schmetterlingsrolle (Entlastung MFK II–IV)</option>
+                  <option value="Mittelfußrolle / Rigide Sohle (Charcot / OSG-Entlastung)">Mittelfußrolle / Rigide Sohle (Charcot / OSG)</option>
+                  <option value="Pufferabsatz + negativer Absatzwinkel (Fersenentlastung)">Pufferabsatz + neg. Absatzwinkel (Ferse)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PG 23 & PG 08 & Zusatzversorgung -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-800 mb-2.5">B. Produktgruppe 23 – Orthesen &amp; Lagerung</h3>
+              <div class="space-y-2 text-xs">
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidPg23" value="Unterschenkel-Fuß-Orthese (AFO) / Zweischalen-Orthese in Vollkontakttechnik (DNOAP / Charcot)" class="mt-0.5 accent-sky-700" />
+                  <span><strong>Zweischalen-Orthese / AFO (DNOAP/Charcot):</strong> Ruhigstellung und Lastumverteilung am Unterschenkel</span>
+                </label>
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidPg23" value="Carbon-Rahmenorthese mit diabetesadaptierter Bettung" class="mt-0.5 accent-sky-700" />
+                  <span><strong>Carbon-Rahmenorthese:</strong> Dynamische Stabilisierung und Entlastung</span>
+                </label>
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidPg23" value="Fersenfreilagerungs-Orthese / Dekubitus-Lagerungsschuh" class="mt-0.5 accent-sky-700" />
+                  <span><strong>Fersenfreilagerungsorthese:</strong> Dekubitusprophylaxe bei Immobilität</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5">C. Produktgruppe 08 &amp; Ergänzende Versorgung</h3>
+              <div class="space-y-2 text-xs">
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidOther" value="Spezialeinlagen (PG 08) – ausschließlich bei Risikotyp 0 ohne PNP/pAVK" class="mt-0.5 accent-teal-700" />
+                  <span><strong>Spezialeinlagen (PG 08):</strong> Nur bei Risikotyp 0 ohne PNP/pAVK</span>
+                </label>
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidOther" value="Diabetiker-Schutzstrümpfe (nahtfrei, ohne einschnürenden Komfortbund)" class="mt-0.5 accent-teal-700" />
+                  <span><strong>Diabetiker-Schutzstrümpfe:</strong> Nahtfrei, faltenfrei, ohne einschnürenden Bund</span>
+                </label>
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-300 cursor-pointer">
+                  <input type="checkbox" name="aidOther" value="Medizinische Kompressionsstrümpfe (nur nach freigegebenem ABI > 0,9!)" class="mt-0.5 accent-teal-700" />
+                  <span><strong>Kompressionsversorgung (PG 17):</strong> Nur nach strenger ABI-Prüfung (&gt;0,9)!</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="techSpecNotes">Ergänzende Werkstatt- &amp; Konstruktionshinweise (Schaft, Verschluss, Pedographie)</label>
+            <textarea id="techSpecNotes" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" placeholder="z. B. Klettverschlüsse mit Umlenkschlaufen (eingeschränkte Feinmotorik), weich gepolsterte Lasche, Kontrolle mittels elektronischer Innenschuh-Druckmessung (Pedographie) bei Abgabe..."></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-between">
+          <button type="button" onclick="switchTab(3)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+            &larr; Zurück
+          </button>
+          <button type="button" onclick="switchTab(5)" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm transition">
+            Weiter zu KV-Begründung &amp; A4-Bericht &rarr;
+          </button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 5: RECHTSSICHERE DOKUMENTATION, KV-BEGRÜNDUNG & A4-BERICHT
+           ==================================================================== -->
+      <section class="tab-panel" id="panel-5">
+        <!-- Steuerleiste für KV-Begründung & Einweisung -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mb-5 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">5.1 Automatische Kostenträger- / MD-Begründung &amp; Patientenaufklärung</h2>
+              <p class="text-xs text-slate-500">Der Text wird dynamisch aus Ihrem Befund generiert und kann bei Bedarf individuell ergänzt werden.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnRegenerateKv" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300">
+                Begründungstext neu generieren
+              </button>
+              <button type="button" onclick="copyKvText()" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">
+                KV-Text kopieren
+              </button>
+            </div>
+          </div>
+
+          <textarea id="kvJustificationText" rows="5" class="w-full rounded-xl border border-slate-300 p-3 text-xs leading-relaxed font-normal bg-slate-50 focus:bg-white focus:border-teal-600 focus:outline-none"></textarea>
+
+          <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="eduDailyCheck" checked class="accent-teal-700" />
+              Aufklärung: Tägliche Fuß- &amp; Schuhinnenraumkontrolle
+            </label>
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="eduBreakIn" checked class="accent-teal-700" />
+              Einweisung: Schrittweise Einlaufzeit (30–60 Min. steigern)
+            </label>
+            <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="eduFollowUp" checked class="accent-teal-700" />
+              Nachsorgetermin zur Druck-/Passformkontrolle vereinbart
+            </label>
+          </div>
+        </div>
+
+        <!-- A4-DRUCKVORLAGE -->
+        <div id="reportPaper" class="bg-white border border-slate-300 rounded-xl shadow-md max-w-[210mm] mx-auto p-6 sm:p-10 text-slate-900">
+          <!-- Wird per renderA4Report() dynamisch gefüllt -->
+        </div>
+
+        <div class="flex justify-between mt-5 no-print">
+          <button type="button" onclick="switchTab(4)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold">
+            &larr; Zurück zu Versorgungskonzept
+          </button>
+          <button type="button" onclick="window.print()" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm">
+            A4-Dokumentation drucken / PDF speichern
+          </button>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <!-- ========================================================================
+       MODALS & TOAST
+       ======================================================================== -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900 mb-2">Neuen Befundbogen anlegen?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed mb-5">
+        Alle aktuell erfassten Daten, Marker und Berechnungen werden zurückgesetzt. Bitte exportieren Sie wichtige Fälle vorab als JSON oder PDF.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btnCancelReset" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Abbrechen</button>
+        <button type="button" id="btnConfirmReset" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">Ja, alles löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="jsonModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900 mb-1">JSON-Datensicherung (Export &amp; Import)</h3>
+      <p class="text-xs text-slate-500 mb-3">Sichern Sie den kompletten Versorgungsfall für Ihre Kundenakte oder laden Sie eine bestehende Datei.</p>
+      <textarea id="jsonArea" rows="8" class="w-full rounded-lg border border-slate-300 p-2.5 font-mono text-[11px] bg-slate-50"></textarea>
+      <div class="flex flex-wrap justify-end gap-2 mt-4">
+        <button type="button" id="btnDownloadJson" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">.json herunterladen</button>
+        <button type="button" id="btnImportJson" class="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">JSON laden</button>
+        <button type="button" id="btnCloseJson" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg opacity-0 translate-y-3 pointer-events-none transition-all duration-200 z-50 no-print"></div>
+
+  <!-- ========================================================================
+       JAVASCRIPT: KLINISCH-TECHNISCHE LOGIK, SVG-SCHEMA & A4-GENERATOR
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "ot_diabcare_pro_v1";
+
+      // Anatomische Zonen auf dem SVG (Plantar R/L und Dorsal R/L)
+      const FOOT_ZONES = [
+        // PLANTAR RECHTS (x: 55..135)
+        { id: "P_R_D1", side: "Rechts", view: "Plantar", label: "Dig. I (Großzehe) plantar", short: "D1", x: 118, y: 66 },
+        { id: "P_R_D25", side: "Rechts", view: "Plantar", label: "Dig. II–V (Kleinzehen) plantar", short: "D2-5", x: 78, y: 74 },
+        { id: "P_R_MFK1", side: "Rechts", view: "Plantar", label: "MFK I (Metatarsalköpfchen I)", short: "MFK1", x: 114, y: 120 },
+        { id: "P_R_MFK24", side: "Rechts", view: "Plantar", label: "MFK II–IV plantar", short: "MFK3", x: 92, y: 122 },
+        { id: "P_R_MFK5", side: "Rechts", view: "Plantar", label: "MFK V / Basis MFK V", short: "MFK5", x: 70, y: 130 },
+        { id: "P_R_MID", side: "Rechts", view: "Plantar", label: "Mittelfuß / Charcot-Basis plantar", short: "MF", x: 94, y: 192 },
+        { id: "P_R_HEEL", side: "Rechts", view: "Plantar", label: "Ferse plantar", short: "Ferse", x: 93, y: 278 },
+
+        // PLANTAR LINKS (x: 205..285)
+        { id: "P_L_D1", side: "Links", view: "Plantar", label: "Dig. I (Großzehe) plantar", short: "D1", x: 222, y: 66 },
+        { id: "P_L_D25", side: "Links", view: "Plantar", label: "Dig. II–V (Kleinzehen) plantar", short: "D2-5", x: 262, y: 74 },
+        { id: "P_L_MFK1", side: "Links", view: "Plantar", label: "MFK I (Metatarsalköpfchen I)", short: "MFK1", x: 226, y: 120 },
+        { id: "P_L_MFK24", side: "Links", view: "Plantar", label: "MFK II–IV plantar", short: "MFK3", x: 248, y: 122 },
+        { id: "P_L_MFK5", side: "Links", view: "Plantar", label: "MFK V / Basis MFK V", short: "MFK5", x: 270, y: 130 },
+        { id: "P_L_MID", side: "Links", view: "Plantar", label: "Mittelfuß / Charcot-Basis plantar", short: "MF", x: 246, y: 192 },
+        { id: "P_L_HEEL", side: "Links", view: "Plantar", label: "Ferse plantar", short: "Ferse", x: 247, y: 278 },
+
+        // DORSAL RECHTS (x: 395..475)
+        { id: "D_R_TOES", side: "Rechts", view: "Dorsal", label: "Zehenrücken / Krallenzehen dorsal", short: "Z-Dors", x: 435, y: 82 },
+        { id: "D_R_INSTEP", side: "Rechts", view: "Dorsal", label: "Fußrücken / Rist / Spann", short: "Rist", x: 435, y: 152 },
+        { id: "D_R_MAL_M", side: "Rechts", view: "Dorsal", label: "Malleolus medialis (Innenknöchel)", short: "Mal.m", x: 412, y: 242 },
+        { id: "D_R_MAL_L", side: "Rechts", view: "Dorsal", label: "Malleolus lateralis (Außenknöchel)", short: "Mal.l", x: 458, y: 242 },
+        { id: "D_R_HEEL_D", side: "Rechts", view: "Dorsal", label: "Fersenkappe / Achillessehne dorsal", short: "Achill", x: 435, y: 292 },
+
+        // DORSAL LINKS (x: 545..625)
+        { id: "D_L_TOES", side: "Links", view: "Dorsal", label: "Zehenrücken / Krallenzehen dorsal", short: "Z-Dors", x: 585, y: 82 },
+        { id: "D_L_INSTEP", side: "Links", view: "Dorsal", label: "Fußrücken / Rist / Spann", short: "Rist", x: 585, y: 152 },
+        { id: "D_L_MAL_M", side: "Links", view: "Dorsal", label: "Malleolus medialis (Innenknöchel)", short: "Mal.m", x: 608, y: 242 },
+        { id: "D_L_MAL_L", side: "Links", view: "Dorsal", label: "Malleolus lateralis (Außenknöchel)", short: "Mal.l", x: 562, y: 242 },
+        { id: "D_L_HEEL_D", side: "Links", view: "Dorsal", label: "Fersenkappe / Achillessehne dorsal", short: "Achill", x: 585, y: 292 }
+      ];
+
+      const MARKER_META = {
+        hyperkeratose: { label: "Hyperkeratose / Schwiele (Präulkus)", color: "#f59e0b", badgeClass: "bg-amber-100 text-amber-900 border-amber-300" },
+        ulkus:         { label: "Aktives Ulkus", color: "#e11d48", badgeClass: "bg-rose-100 text-rose-900 border-rose-300" },
+        narbe:         { label: "Abgeheiltes Ulkus / Narbe", color: "#0284c7", badgeClass: "bg-sky-100 text-sky-900 border-sky-300" },
+        deformitaet:   { label: "Deformität / Charcot-Basis", color: "#9333ea", badgeClass: "bg-purple-100 text-purple-900 border-purple-300" },
+        amputation:    { label: "Teilhöhe / Amputation", color: "#1e293b", badgeClass: "bg-slate-200 text-slate-900 border-slate-400" },
+        entzuendung:   { label: "Ödem / Rötung / Überwärmung", color: "#ea580c", badgeClass: "bg-orange-100 text-orange-900 border-orange-300" }
+      };
+
+      // App-State für gesetzte Marker & manuell editierte KV-Begründung
+      let footMarkers = [];
+      let selectedZoneId = "P_R_MFK1";
+      let kvManuallyEdited = false;
+
+      // Toast helper
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("opacity-0", "translate-y-3");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add("opacity-0", "translate-y-3"), 3000);
+      }
+
+      // Tab Navigation
+      window.switchTab = function (tabNum) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          const active = btn.getAttribute("data-tab") === String(tabNum);
+          btn.className = active
+            ? "tab-btn active flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-700 text-white shadow-sm whitespace-nowrap transition"
+            : "tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-teal-600 whitespace-nowrap transition";
+          const numBadge = btn.querySelector("span");
+          if (numBadge) {
+            numBadge.className = active
+              ? "w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]"
+              : "w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px]";
+          }
+        });
+        document.querySelectorAll(".tab-panel").forEach(p => {
+          p.classList.toggle("active", p.id === `panel-${tabNum}`);
+        });
+        if (String(tabNum) === "5") {
+          renderA4Report();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+      });
+
+      // SVG-Zonen & Select-Dropdown initialisieren
+      function initFootSchemaUI() {
+        const select = document.getElementById("markerZoneSelect");
+        select.innerHTML = FOOT_ZONES.map(z =>
+          `<option value="${z.id}">${z.side} (${z.view}) – ${z.label}</option>`
+        ).join("");
+        select.value = selectedZoneId;
+
+        select.addEventListener("change", () => {
+          selectedZoneId = select.value;
+          updateZoneSelectionVisual();
+        });
+
+        document.getElementById("markerCategory").addEventListener("change", (e) => {
+          document.getElementById("markerWaFields").classList.toggle("hidden", e.target.value !== "ulkus");
+        });
+
+        document.getElementById("btnAddMarker").addEventListener("click", () => {
+          const zoneObj = FOOT_ZONES.find(z => z.id === selectedZoneId);
+          if (!zoneObj) return;
+          const cat = document.getElementById("markerCategory").value;
+          const note = document.getElementById("markerNote").value.trim();
+          const wagner = document.getElementById("markerWagner").value;
+          const armstrong = document.getElementById("markerArmstrong").value;
+
+          // Vorhandenen Marker auf derselben Zone aktualisieren oder neu hinzufügen
+          const existingIdx = footMarkers.findIndex(m => m.zoneId === selectedZoneId);
+          const entry = {
+            zoneId: zoneObj.id,
+            side: zoneObj.side,
+            view: zoneObj.view,
+            zoneLabel: zoneObj.label,
+            category: cat,
+            wagner: cat === "ulkus" ? wagner : null,
+            armstrong: cat === "ulkus" ? armstrong : null,
+            note: note
+          };
+
+          if (existingIdx >= 0) {
+            footMarkers[existingIdx] = entry;
+          } else {
+            footMarkers.push(entry);
+          }
+
+          document.getElementById("markerNote").value = "";
+          renderFootMarkers();
+          recalculateAll();
+          saveState();
+          showToast(`Befund auf ${zoneObj.side} (${zoneObj.short}) gespeichert`);
+        });
+
+        document.getElementById("btnClearAllMarkers").addEventListener("click", () => {
+          footMarkers = [];
+          renderFootMarkers();
+          recalculateAll();
+          saveState();
+          showToast("Alle Fuß-Marker entfernt");
+        });
+
+        renderFootMarkers();
+      }
+
+      function updateZoneSelectionVisual() {
+        const z = FOOT_ZONES.find(item => item.id === selectedZoneId);
+        document.getElementById("selectedZoneBadge").textContent = z ? `${z.side}: ${z.short}` : "Zone wählen";
+        document.querySelectorAll(".svg-zone").forEach(el => {
+          el.classList.toggle("selected", el.getAttribute("data-zid") === selectedZoneId);
+        });
+      }
+
+      function renderFootMarkers() {
+        const layer = document.getElementById("svgZonesLayer");
+        layer.innerHTML = FOOT_ZONES.map(z => {
+          const marker = footMarkers.find(m => m.zoneId === z.id);
+          const fill = marker ? MARKER_META[marker.category].color : "#ffffff";
+          const stroke = marker ? "#0f172a" : (z.side === "Rechts" ? "#0f766e" : "#0369a1");
+          const textColor = marker ? "#ffffff" : stroke;
+          const r = marker ? 13 : 11;
+
+          return `
+            <g class="svg-zone ${z.id === selectedZoneId ? "selected" : ""}" data-zid="${z.id}">
+              <circle class="zone-ring" cx="${z.x}" cy="${z.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+              <text x="${z.x}" y="${z.y + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="${textColor}">${z.short}</text>
+            </g>
+          `;
+        }).join("");
+
+        // Klick-Events an SVG-Punkte binden
+        layer.querySelectorAll(".svg-zone").forEach(el => {
+          el.addEventListener("click", () => {
+            selectedZoneId = el.getAttribute("data-zid");
+            document.getElementById("markerZoneSelect").value = selectedZoneId;
+            updateZoneSelectionVisual();
+          });
+        });
+
+        updateZoneSelectionVisual();
+
+        // Tabelle aktualisieren
+        const tbody = document.getElementById("markersTableBody");
+        if (footMarkers.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400">Noch keine Befund-Marker gesetzt. Klicken Sie oben auf eine Zone im Fußschema.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = footMarkers.map((m, idx) => {
+          const meta = MARKER_META[m.category];
+          const waInfo = m.category === "ulkus" ? ` (Wagner ${m.wagner} / Armstrong ${m.armstrong})` : "";
+          return `
+            <tr>
+              <td class="py-2 px-3 font-bold">${m.side} (${m.view})</td>
+              <td class="py-2 px-3">${escapeHtml(m.zoneLabel)}</td>
+              <td class="py-2 px-3">
+                <span class="inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${meta.badgeClass}">
+                  ${meta.label}${waInfo}
+                </span>
+              </td>
+              <td class="py-2 px-3 text-slate-600">${escapeHtml(m.note || "—")}</td>
+              <td class="py-2 px-3 text-right">
+                <button type="button" class="text-rose-600 hover:underline font-semibold" onclick="removeFootMarker(${idx})">Entfernen</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      window.removeFootMarker = function (index) {
+        footMarkers.splice(index, 1);
+        renderFootMarkers();
+        recalculateAll();
+        saveState();
+      };
+
+      // ======================================================================
+      // KLINISCH-TECHNISCHE BERECHNUNG (ABI, PNP, CHARCOT, RISIKOTYP 0–VII)
+      // ======================================================================
+      function recalculateAll() {
+        // 1. Alter berechnen
+        const dobVal = document.getElementById("patDob").value;
+        const ageBadge = document.getElementById("ageBadge");
+        if (dobVal) {
+          const dob = new Date(dobVal);
+          const now = new Date();
+          let age = now.getFullYear() - dob.getFullYear();
+          const m = now.getMonth() - dob.getMonth();
+          if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+          ageBadge.textContent = age >= 0 ? `(${age} Jahre)` : "";
+        } else {
+          ageBadge.textContent = "";
+        }
+
+        // 2. ABI-Ampeln & pAVK-Bewertung
+        const abiR = parseFloat(document.getElementById("abiR").value);
+        const abiL = parseFloat(document.getElementById("abiL").value);
+        const ampelR = document.getElementById("abiAmpelR");
+        const ampelL = document.getElementById("abiAmpelL");
+
+        const evalAbiBadge = (val, el) => {
+          if (isNaN(val)) {
+            el.className = "inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600";
+            el.textContent = "Keine Angabe";
+            return "none";
+          }
+          if (val < 0.5) {
+            el.className = "inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300";
+            el.textContent = "Kritische Ischämie (<0,5)";
+            return "critical";
+          }
+          if (val <= 0.9) {
+            el.className = "inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300";
+            el.textContent = "Kompensierte pAVK (0,5–0,9)";
+            return "pavk";
+          }
+          if (val > 1.3) {
+            el.className = "inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300";
+            el.textContent = "Mediasklerose (>1,3)";
+            return "media";
+          }
+          el.className = "inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800";
+          el.textContent = "Unauffällig (>0,9)";
+          return "ok";
+        };
+
+        const stAbiR = evalAbiBadge(abiR, ampelR);
+        const stAbiL = evalAbiBadge(abiL, ampelL);
+
+        const criticalIschemia = stAbiR === "critical" || stAbiL === "critical";
+        document.getElementById("criticalIschemiaBanner").classList.toggle("hidden", !criticalIschemia);
+
+        const pulsesMissingR = document.getElementById("pulseAdpR").value === "nicht tastbar" && document.getElementById("pulseAtpR").value === "nicht tastbar";
+        const pulsesMissingL = document.getElementById("pulseAdpL").value === "nicht tastbar" && document.getElementById("pulseAtpL").value === "nicht tastbar";
+        const hasPavkR = stAbiR === "pavk" || stAbiR === "critical" || pulsesMissingR;
+        const hasPavkL = stAbiL === "pavk" || stAbiL === "critical" || pulsesMissingL;
+        const hasPavk = hasPavkR || hasPavkL;
+
+        // 3. Monofilament & Stimmgabel (PNP / LOPS)
+        const mfCountR = ["mfR_d1", "mfR_mfk1", "mfR_mfk3", "mfR_mfk5", "mfR_heel"].filter(id => document.getElementById(id).checked).length;
+        const mfCountL = ["mfL_d1", "mfL_mfk1", "mfL_mfk3", "mfL_mfk5", "mfL_heel"].filter(id => document.getElementById(id).checked).length;
+
+        const mfHintR = document.getElementById("mfHintR");
+        mfHintR.textContent = mfCountR === 5
+          ? "5/5 Punkten wahrgenommen (Schutzsensibilität intakt)"
+          : `${mfCountR}/5 Punkten wahrgenommen → Verlust der Schutzsensibilität (LOPS)!`;
+        mfHintR.className = mfCountR === 5 ? "text-[11px] text-emerald-700 font-semibold mt-1" : "text-[11px] text-rose-700 font-bold mt-1";
+
+        const mfHintL = document.getElementById("mfHintL");
+        mfHintL.textContent = mfCountL === 5
+          ? "5/5 Punkten wahrgenommen (Schutzsensibilität intakt)"
+          : `${mfCountL}/5 Punkten wahrgenommen → Verlust der Schutzsensibilität (LOPS)!`;
+        mfHintL.className = mfCountL === 5 ? "text-[11px] text-emerald-700 font-semibold mt-1" : "text-[11px] text-rose-700 font-bold mt-1";
+
+        const vibR = parseInt(document.getElementById("vibR").value, 10);
+        const vibL = parseInt(document.getElementById("vibL").value, 10);
+
+        const hasPnpR = mfCountR < 5 || vibR <= 4 || document.getElementById("tempR").value === "aufgehoben";
+        const hasPnpL = mfCountL < 5 || vibL <= 4 || document.getElementById("tempL").value === "aufgehoben";
+        const hasPnp = hasPnpR || hasPnpL;
+
+        // Seiten-Badges Tab 2
+        const sumR = document.getElementById("sideSummaryR");
+        if (hasPnpR && hasPavkR) { sumR.textContent = "PNP + pAVK"; sumR.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800"; }
+        else if (hasPnpR || hasPavkR) { sumR.textContent = hasPnpR ? "PNP / LOPS" : "pAVK"; sumR.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800"; }
+        else { sumR.textContent = "Unauffällig"; sumR.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"; }
+
+        const sumL = document.getElementById("sideSummaryL");
+        if (hasPnpL && hasPavkL) { sumL.textContent = "PNP + pAVK"; sumL.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800"; }
+        else if (hasPnpL || hasPavkL) { sumL.textContent = hasPnpL ? "PNP / LOPS" : "pAVK"; sumL.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800"; }
+        else { sumL.textContent = "Unauffällig"; sumL.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"; }
+
+        // 4. Temperatur-Seitendifferenz (> 2°C -> V.a. akute Charcot / Infektion)
+        const tR = parseFloat(document.getElementById("tempValR").value);
+        const tL = parseFloat(document.getElementById("tempValL").value);
+        let tempDiffAlert = false;
+        const tempHint = document.getElementById("tempDiffHint");
+        if (!isNaN(tR) && !isNaN(tL)) {
+          const diff = Math.abs(tR - tL);
+          if (diff > 2.0) {
+            tempDiffAlert = true;
+            tempHint.textContent = `WARNUNG: Seitendifferenz ${diff.toFixed(1)} °C (> 2,0 °C) → V. a. akute DNOAP / Charcot oder Infektion!`;
+            tempHint.className = "text-[11px] text-rose-700 font-bold mt-1";
+          } else {
+            tempHint.textContent = `Seitendifferenz ${diff.toFixed(1)} °C (im Toleranzbereich ≤ 2,0 °C)`;
+            tempHint.className = "text-[11px] text-emerald-700 font-semibold mt-1";
+          }
+        } else {
+          tempHint.textContent = "Seitendifferenz > 2,0 °C = Warnzeichen für akute DNOAP / Infektion!";
+          tempHint.className = "text-[11px] text-slate-500 mt-1";
+        }
+
+        const charcotWarning = tempDiffAlert || document.getElementById("manualCharcotActive").checked;
+        document.getElementById("badgeTopCharcot").classList.toggle("hidden", !charcotWarning);
+
+        // 5. Marker-Auswertung
+        const hasActiveUlcer = footMarkers.some(m => m.category === "ulkus");
+        const hasHealedUlcer = footMarkers.some(m => m.category === "narbe");
+        const hasDeformity = footMarkers.some(m => m.category === "deformitaet") ||
+          document.getElementById("archStatus").value.includes("Hohlfuß") ||
+          document.getElementById("archStatus").value.includes("Schaukelfuß");
+        const hasAmputation = footMarkers.some(m => m.category === "amputation");
+        const hasCharcotInactive = document.getElementById("manualCharcotInactive").checked ||
+          document.getElementById("archStatus").value.includes("Charcot");
+
+        // 6. OT / OST Risikotyp (0 bis VII) & IWGDF-Klasse (0 bis 3) bestimmen
+        let riskTypeCode = "Typ 0";
+        let riskTitle = "Risikotyp 0 – Diabetes mellitus ohne PNP / pAVK";
+        let riskReason = "Keine Sensibilitätsstörung (LOPS), keine relevante pAVK und keine relevanten Fußdeformitäten.";
+        let ruleRec = "Konfektionsschuhe (ausreichend weit/weich), ggf. Spezialeinlagen (PG 08) bei statischen Beschwerden.";
+        let iwgdfClass = 0;
+        let interval = "1x jährlich";
+        let cardStyle = "border-emerald-300 bg-emerald-50 text-emerald-950";
+
+        if (hasActiveUlcer) {
+          riskTypeCode = "Typ VII";
+          riskTitle = "Risikotyp VII – Akutes Fußulkus / Florian-Läsion";
+          riskReason = "Aktive Fußläsion / Ulkus im Befundschema dokumentiert – unmittelbare Druckentlastung zwingend erforderlich.";
+          ruleRec = "Verband- / Entlastungsschuh (Vorfuß-/Fersenentlastung) oder Vollkontakt-Entlastungsorthese / Therapie-Walker (TCC-Prinzip).";
+          iwgdfClass = 3;
+          interval = "Engmaschig (wöchentlich / 14-tägig)";
+          cardStyle = "border-rose-400 bg-rose-50 text-rose-950";
+        } else if (charcotWarning || hasCharcotInactive) {
+          riskTypeCode = "Typ V";
+          riskTitle = charcotWarning
+            ? "Risikotyp V (Aktiv) – Akute DNOAP / Charcot-Osteoarthropathie"
+            : "Risikotyp V (Inaktiv) – Z. n. DNOAP / Charcot-Fuß (Eichenholtz III)";
+          riskReason = charcotWarning
+            ? "Klinischer Verdacht auf aktive Charcot-Arthropathie (Überwärmung >2 °C / Schwellung) – sofortige Ruhigstellung!"
+            : "Konsolidierte Charcot-Osteoarthropathie mit veränderter Fußstatik und hohem Rezidiv-/Druckspitzenrisiko.";
+          ruleRec = charcotWarning
+            ? "Sofortige Ruhigstellung mittels Zweischalen-Orthese (PG 23) oder Total Contact Cast / Walker bis zur Konsolidierung."
+            : "Orthopädischer Maßschuh (PG 31) mit rigider Sohlenversteifung, Mittelfußrolle und mehrschichtiger DAF (ggf. AFO).";
+          iwgdfClass = 3;
+          interval = "Alle 1–3 Monate";
+          cardStyle = "border-rose-400 bg-rose-50 text-rose-950";
+        } else if (hasAmputation) {
+          riskTypeCode = "Typ VI";
+          riskTitle = "Risikotyp VI – Z. n. Fußteilamputation";
+          riskReason = "Veränderte Hebelverhältnisse, reduzierte Auftrittsfläche und erhöhte Belastung der verbliebenen Strukturen.";
+          ruleRec = "Orthopädischer Maßschuh (PG 31) mit individueller DAF, Vorfuß-/Zehenersatz und Sohlenversteifung / Abrollhilfe.";
+          iwgdfClass = 3;
+          interval = "Alle 1–3 Monate";
+          cardStyle = "border-rose-300 bg-rose-50 text-rose-950";
+        } else if (hasHealedUlcer && hasDeformity) {
+          riskTypeCode = "Typ IV";
+          riskTitle = "Risikotyp IV – Ausgeprägte Fußdeformitäten + Z. n. Ulkus";
+          riskReason = "Kombination aus struktureller Fußdeformität und stattgehabtem Ulkus (höchstes Ulkusrezidivrisiko).";
+          ruleRec = "Orthopädischer Maßschuh (PG 31) mit mehrschichtiger DAF, gezielter Aussparung/Weichbettung und Abrollzurichtung.";
+          iwgdfClass = 3;
+          interval = "Alle 1–3 Monate";
+          cardStyle = "border-amber-400 bg-amber-50 text-amber-950";
+        } else if (hasHealedUlcer) {
+          riskTypeCode = "Typ III";
+          riskTitle = "Risikotyp III – Z. n. plantarem Ulkus (ohne schwere Deformität)";
+          riskReason = "Abgeheiltes Ulkus / Narbengewebe mit erhöhter Vulnerabilität gegenüber Scher- und Druckkräften.";
+          ruleRec = "Diabetes-Schutzschuh (PG 31) mit diabetesadaptierter Fußbettung (DAF) und Sohlenversteifung / Ballenrolle.";
+          iwgdfClass = 3;
+          interval = "Alle 1–3 Monate";
+          cardStyle = "border-amber-400 bg-amber-50 text-amber-950";
+        } else if ((hasPnp || hasPavk) && hasDeformity) {
+          riskTypeCode = "Typ II";
+          riskTitle = "Risikotyp II – PNP / pAVK mit Fußdeformitäten (Präulzerativ)";
+          riskReason = "Kombination aus Schutzsensibilitätsverlust (LOPS)/pAVK und biomechanischen Druckspitzen durch Deformität.";
+          ruleRec = "Diabetes-Schutzschuh (PG 31) mit DAF (bei nicht versorgbarer Deformität: Orthopädischer Maßschuh).";
+          iwgdfClass = 2;
+          interval = "Alle 3–6 Monate";
+          cardStyle = "border-amber-300 bg-amber-50 text-amber-950";
+        } else if (hasPnp || hasPavk) {
+          riskTypeCode = "Typ I";
+          riskTitle = "Risikotyp I – Diabetes mit PNP / pAVK (ohne Deformität)";
+          riskReason = "Nachgewiesener Verlust der Schutzsensibilität (LOPS) oder pAVK ohne manifeste Fußdeformität.";
+          ruleRec = "Konfektionsschuh mit ausreichendem Volumen und Weichpolster-Einlage / diabetesadaptierter Fußbettung (DAF).";
+          iwgdfClass = 1;
+          interval = "Alle 6–12 Monate";
+          cardStyle = "border-sky-300 bg-sky-50 text-sky-950";
+        }
+
+        // UI-Karten und Top-Badges aktualisieren
+        const riskCard = document.getElementById("riskSummaryCard");
+        riskCard.className = `rounded-xl p-4 border-2 mb-4 ${cardStyle}`;
+        document.getElementById("otRiskTitle").textContent = riskTitle;
+        document.getElementById("otRiskReason").textContent = riskReason;
+        document.getElementById("otIwgdfTag").textContent = `IWGDF-Risikoklasse ${iwgdfClass}`;
+        document.getElementById("otControlTag").textContent = `Kontrollintervall: ${interval}`;
+        document.getElementById("otRuleRecommendation").textContent = `Leitlinien-Regelversorgung: ${ruleRec}`;
+
+        const topRisk = document.getElementById("badgeTopRiskType");
+        topRisk.textContent = `OT/OST-Risiko${riskTypeCode.toLowerCase()}`;
+        topRisk.className = `px-2.5 py-1 rounded-full font-bold border ${
+          iwgdfClass === 0 ? "bg-emerald-100 text-emerald-800 border-emerald-300" :
+          iwgdfClass === 1 ? "bg-sky-100 text-sky-800 border-sky-300" :
+          iwgdfClass === 2 ? "bg-amber-100 text-amber-800 border-amber-300" :
+          "bg-rose-100 text-rose-800 border-rose-300"
+        }`;
+
+        document.getElementById("badgeTopIwgdf").textContent = `IWGDF-Klasse ${iwgdfClass}`;
+        const topPnp = document.getElementById("badgeTopPnp");
+        topPnp.textContent = hasPnp ? "PNP / LOPS: Ja (Pathologisch)" : "PNP / LOPS: Nein";
+        topPnp.className = hasPnp
+          ? "px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300"
+          : "px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+
+        const topPavk = document.getElementById("badgeTopPavk");
+        topPavk.textContent = criticalIschemia
+          ? "pAVK: KRITISCH (ABI <0,5)!"
+          : hasPavk ? "pAVK / ABI: Auffällig" : "pAVK / ABI: Unauffällig";
+        topPavk.className = criticalIschemia
+          ? "px-2.5 py-1 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-300"
+          : hasPavk
+          ? "px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300"
+          : "px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+
+        const summary = {
+          riskTypeCode, riskTitle, riskReason, ruleRec, iwgdfClass, interval,
+          hasPnp, hasPnpR, hasPnpL, hasPavk, hasPavkR, hasPavkL, criticalIschemia,
+          charcotWarning, mfCountR, mfCountL, vibR, vibL, abiR, abiL
+        };
+
+        if (!kvManuallyEdited) {
+          generateKvJustification(summary);
+        }
+
+        return summary;
+      }
+
+      // ======================================================================
+      // AUTOMATISCHE KOSTENTRÄGER- / MD-BEGRÜNDUNG GENERIEREN
+      // ======================================================================
+      function generateKvJustification(clin) {
+        const icd = document.getElementById("icdCodes").value.trim() || "Diabetes mellitus mit Fußkomplikationen";
+        const reason = document.getElementById("supplyReason").value;
+        const pg31 = getChecked("aidPg31");
+        const pg23 = getChecked("aidPg23");
+        const other = getChecked("aidOther");
+        const allAids = [...pg31, ...pg23, ...other];
+
+        const aidsText = allAids.length > 0
+          ? allAids.join("; ")
+          : "leitliniengerechte orthopädieschuhtechnische Versorgung gemäß Risikoklassifizierung";
+
+        const dafMat = document.getElementById("dafMaterial").value.trim();
+        const dafZones = document.getElementById("dafReliefZones").value.trim();
+        const sole = document.getElementById("soleDesign").value;
+
+        let neuroAngioSentence = "";
+        if (clin.hasPnp && clin.hasPavk) {
+          neuroAngioSentence = `Im orthopädietechnischen Praxis-Check zeigen sich sowohl ein Verlust der Schutzsensibilität (LOPS; Monofilament R ${clin.mfCountR}/5, L ${clin.mfCountL}/5; Pallästhesie R ${clin.vibR}/8, L ${clin.vibL}/8) als auch eine periphere Durchblutungsstörung (pAVK).`;
+        } else if (clin.hasPnp) {
+          neuroAngioSentence = `Es besteht eine ausgeprägte diabetische Polyneuropathie mit Verlust der Schutzsensibilität (LOPS; Monofilament R ${clin.mfCountR}/5, L ${clin.mfCountL}/5; Pallästhesie R ${clin.vibR}/8, L ${clin.vibL}/8), sodass erhöhte plantare Druck- und Scherkräfte vom Versicherten nicht schmerzhaft wahrgenommen werden.`;
+        } else if (clin.hasPavk) {
+          neuroAngioSentence = `Es liegt eine periphere arterielle Verschlusskrankheit (pAVK) vor, die eine besonders druckarme, weichpolsternde Bettung ohne Einschnürungen erfordert.`;
+        } else {
+          neuroAngioSentence = `Die Schutzsensibilität und periphere Durchblutung sind aktuell erhalten; die Versorgung dient der gezielten biomechanischen Entlastung.`;
+        }
+
+        const markerSummary = footMarkers.length > 0
+          ? `Lokalbefunde: ${footMarkers.map(m => `${m.side} ${m.zoneLabel} (${MARKER_META[m.category].label}${m.category === "ulkus" ? ` Wagner ${m.wagner}${m.armstrong}` : ""})`).join(", ")}.`
+          : "";
+
+        let techDetails = "";
+        if (dafMat) techDetails += ` Mehrschichtaufbau: ${dafMat}.`;
+        if (dafZones) techDetails += ` Gezielte Entlastungszonen: ${dafZones}.`;
+        if (sole && sole !== "Keine besondere Abrollzurichtung") techDetails += ` Sohlenzurichtung: ${sole}.`;
+
+        const text =
+`Medizinisch-technische Begründung zur Hilfsmittelversorgung (${reason}):
+Bei dem Versicherten besteht die Diagnose ${icd}. Nach den geltenden Leitlinien für die orthopädietechnische Versorgung beim Diabetischen Fußsyndrom erfolgt die Einstufung in ${clin.riskTitle} (${clin.riskTypeCode} / IWGDF-Risikoklasse ${clin.iwgdfClass}).
+
+${neuroAngioSentence} ${markerSummary}
+
+Zur Vermeidung kritischer plantarer Druckspitzen, zur Ulkusrezidiv-Prophylaxe bzw. Akutentlastung sowie zum Erhalt der Mobilität ist die beantragte Versorgung (${aidsText}) medizinisch-technisch zwingend erforderlich und durch konfektioniertes Schuhwerk ohne individuelle Zurichtung/Bettung nicht ausreichend zu gewährleisten.${techDetails}`;
+
+        document.getElementById("kvJustificationText").value = text;
+      }
+
+      // KV-Begründung in Zwischenablage kopieren
+      window.copyKvText = function () {
+        const ta = document.getElementById("kvJustificationText");
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("KV-Begründung in die Zwischenablage kopiert!");
+        } catch (e) {
+          showToast("Bitte Text manuell kopieren.");
+        }
+      };
+
+      // ======================================================================
+      // A4-BEFUNDBERICHT RENDERER
+      // ======================================================================
+      function formatDateDE(iso) {
+        if (!iso) return "—";
+        const p = iso.split("-");
+        return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso;
+      }
+
+      function renderA4Report() {
+        const clin = recalculateAll();
+        const patName = escapeHtml(document.getElementById("patName").value.trim() || "Nicht angegeben");
+        const patDob = formatDateDE(document.getElementById("patDob").value);
+        const ageText = document.getElementById("ageBadge").textContent;
+        const patIns = escapeHtml(document.getElementById("patInsurance").value.trim() || "—");
+        const patInsNr = escapeHtml(document.getElementById("patInsNumber").value.trim() || "—");
+        const patAddr = escapeHtml(document.getElementById("patAddress").value.trim() || "—");
+        const otMaster = escapeHtml(document.getElementById("otMaster").value.trim() || "—");
+
+        const prescriber = escapeHtml(document.getElementById("prescriber").value.trim() || "—");
+        const rxDate = formatDateDE(document.getElementById("rxDate").value);
+        const examDate = formatDateDE(document.getElementById("examDate").value);
+        const icdCodes = escapeHtml(document.getElementById("icdCodes").value.trim() || "—");
+        const supplyReason = escapeHtml(document.getElementById("supplyReason").value);
+        const dmDuration = escapeHtml(document.getElementById("dmDuration").value.trim() || "—");
+        const prevSupply = escapeHtml(document.getElementById("prevSupply").value.trim() || "—");
+        const compliance = escapeHtml(document.getElementById("complianceStatus").value.trim() || "—");
+
+        const pg31 = getChecked("aidPg31");
+        const pg23 = getChecked("aidPg23");
+        const other = getChecked("aidOther");
+        const aidsList = [...pg31, ...pg23, ...other];
+        const aidsHtml = aidsList.length > 0
+          ? `<ul class="list-disc pl-5 space-y-0.5">${aidsList.map(a => `<li>${escapeHtml(a)}</li>`).join("")}</ul>`
+          : "<span>Keine spezifischen Hilfsmittel angekreuzt</span>";
+
+        const markersRows = footMarkers.length > 0
+          ? footMarkers.map(m => `
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">${m.side} (${m.view})</td>
+                <td class="border border-slate-300 px-2 py-1">${escapeHtml(m.zoneLabel)}</td>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">${MARKER_META[m.category].label}${m.category === "ulkus" ? ` (Wagner ${m.wagner} / Armstrong ${m.armstrong})` : ""}</td>
+                <td class="border border-slate-300 px-2 py-1">${escapeHtml(m.note || "—")}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="4" class="border border-slate-300 px-2 py-1.5 text-slate-500">Keine lokalisierten Läsionen / Deformitäten im Schema markiert.</td></tr>`;
+
+        const kvTextFormatted = escapeHtml(document.getElementById("kvJustificationText").value).replace(/\n/g, "<br>");
+
+        document.getElementById("reportPaper").innerHTML = `
+          <!-- Kopfbereich -->
+          <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4 gap-4">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-teal-700">
+                Orthopädietechnik &amp; Orthopädieschuhtechnik &bull; Versorgungsdokumentation
+              </div>
+              <h1 class="text-lg font-extrabold text-slate-900 leading-tight">
+                Orthopädietechnischer Befundbericht &amp; Hilfsmittelplanung (DFS)
+              </h1>
+              <div class="text-xs text-slate-600 mt-0.5">Anlage zum Kostenvoranschlag / Arztbericht gemäß Leitlinie Diabetisches Fußsyndrom</div>
+            </div>
+            <div class="text-right text-xs shrink-0">
+              <div><strong>Befunddatum:</strong> ${examDate}</div>
+              <div><strong>Verordnungsdatum:</strong> ${rxDate}</div>
+              <div><strong>Meisterbetrieb:</strong> ${otMaster}</div>
+            </div>
+          </div>
+
+          <!-- Stammdaten Grid -->
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1 bg-slate-50 border border-slate-300 rounded-lg p-3 mb-4 text-xs">
+            <div><strong>Versicherter:</strong> ${patName}</div>
+            <div><strong>Kostenträger:</strong> ${patIns}</div>
+            <div><strong>Geburtsdatum:</strong> ${patDob} ${ageText}</div>
+            <div><strong>Versicherten-Nr.:</strong> ${patInsNr}</div>
+            <div><strong>Anschrift:</strong> ${patAddr}</div>
+            <div><strong>Verordner:</strong> ${prescriber}</div>
+            <div class="col-span-2 pt-1 border-t border-slate-200 mt-1">
+              <strong>Diagnose / ICD-10:</strong> ${icdCodes} &nbsp;|&nbsp; <strong>Diabetes:</strong> ${dmDuration}
+            </div>
+            <div class="col-span-2">
+              <strong>Versorgungsanlass:</strong> ${supplyReason}
+            </div>
+          </div>
+
+          <!-- 1. Angiologie & Neurologie -->
+          <div class="mb-4 page-break-inside-avoid">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-slate-300 pb-1 mb-2">
+              1. Angiologischer &amp; Neurologischer OT-Praxis-Status
+            </h2>
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1 text-left w-1/4">Parameter</th>
+                  <th class="border border-slate-300 px-2 py-1 text-left w-[37.5%]">Rechter Fuß (Dexter)</th>
+                  <th class="border border-slate-300 px-2 py-1 text-left w-[37.5%]">Linker Fuß (Sinister)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1 text-left bg-slate-50">Fußpulse (ADP / ATP)</th>
+                  <td class="border border-slate-300 px-2 py-1">ADP: ${document.getElementById("pulseAdpR").value} | ATP: ${document.getElementById("pulseAtpR").value}</td>
+                  <td class="border border-slate-300 px-2 py-1">ADP: ${document.getElementById("pulseAdpL").value} | ATP: ${document.getElementById("pulseAtpL").value}</td>
+                </tr>
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1 text-left bg-slate-50">ABI / Rekap. / Trophik</th>
+                  <td class="border border-slate-300 px-2 py-1">ABI: <strong>${document.getElementById("abiR").value || "—"}</strong> | ${document.getElementById("rekapR").value} | ${document.getElementById("trophikR").value}</td>
+                  <td class="border border-slate-300 px-2 py-1">ABI: <strong>${document.getElementById("abiL").value || "—"}</strong> | ${document.getElementById("rekapL").value} | ${document.getElementById("trophikL").value}</td>
+                </tr>
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1 text-left bg-slate-50">10g-Monofilament (5 Pkt.)</th>
+                  <td class="border border-slate-300 px-2 py-1"><strong>${clin.mfCountR}/5 Punkte</strong> (${clin.mfCountR < 5 ? "LOPS!" : "intakt"})</td>
+                  <td class="border border-slate-300 px-2 py-1"><strong>${clin.mfCountL}/5 Punkte</strong> (${clin.mfCountL < 5 ? "LOPS!" : "intakt"})</td>
+                </tr>
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1 text-left bg-slate-50">Stimmgabel / Tip-Therm / ASR</th>
+                  <td class="border border-slate-300 px-2 py-1">${clin.vibR}/8 | Temp: ${document.getElementById("tempR").value} | ASR: ${document.getElementById("asrR").value}</td>
+                  <td class="border border-slate-300 px-2 py-1">${clin.vibL}/8 | Temp: ${document.getElementById("tempL").value} | ASR: ${document.getElementById("asrL").value}</td>
+                </tr>
+                <tr>
+                  <th class="border border-slate-300 px-2 py-1 text-left bg-slate-50">IR-Temp. / Statik / Sturzrisiko</th>
+                  <td colspan="2" class="border border-slate-300 px-2 py-1">
+                    Temp. R/L: ${document.getElementById("tempValR").value || "—"} °C / ${document.getElementById("tempValL").value || "—"} °C |
+                    Eigenwahrnehmung: ${document.getElementById("proprioception").value} |
+                    Sturzrisiko: ${document.getElementById("fallRisk").value}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 2. Lokalbefunde & Biomechanik -->
+          <div class="mb-4 page-break-inside-avoid">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-slate-300 pb-1 mb-2">
+              2. Lokalbefunde (Fußschema) &amp; Biomechanische Statik
+            </h2>
+            <table class="w-full border-collapse text-xs mb-2">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1 text-left">Seite / Ansicht</th>
+                  <th class="border border-slate-300 px-2 py-1 text-left">Anatomische Lokalisation</th>
+                  <th class="border border-slate-300 px-2 py-1 text-left">Befund / Klassifikation</th>
+                  <th class="border border-slate-300 px-2 py-1 text-left">Details / OT-Konsequenz</th>
+                </tr>
+              </thead>
+              <tbody>${markersRows}</tbody>
+            </table>
+            <div class="text-xs bg-slate-50 border border-slate-200 rounded p-2">
+              <strong>Statik &amp; Gangbild:</strong> Rückfuß ${document.getElementById("hindfootR").value}, ${document.getElementById("hindfootL").value} |
+              Gewölbe: ${document.getElementById("archStatus").value} |
+              OSG/USG: ${document.getElementById("romAnkle").value} |
+              BLD: ${escapeHtml(document.getElementById("legLengthDiff").value || "Keine")} |
+              Mobilität: ${document.getElementById("mobilityGrade").value}
+              ${document.getElementById("gaitNotes").value ? `<br><strong>Ganganalyse:</strong> ${escapeHtml(document.getElementById("gaitNotes").value)}` : ""}
+            </div>
+          </div>
+
+          <!-- 3. Risikoklassifizierung & Hilfsmittelkonzept -->
+          <div class="mb-4 page-break-inside-avoid">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-slate-300 pb-1 mb-2">
+              3. Risikoklassifizierung &amp; Orthopädietechnisches Versorgungskonzept
+            </h2>
+            <div class="bg-slate-100 border-l-4 border-teal-700 p-2.5 mb-2 text-xs">
+              <strong>${clin.riskTitle}</strong> (IWGDF-Risikoklasse ${clin.iwgdfClass} &bull; Kontrollintervall: ${clin.interval})
+            </div>
+            <table class="w-full border-collapse text-xs">
+              <tr>
+                <th class="border border-slate-300 px-2 py-1.5 text-left bg-slate-50 w-1/4">Beantragte Hilfsmittel</th>
+                <td class="border border-slate-300 px-2 py-1.5">${aidsHtml}</td>
+              </tr>
+              <tr>
+                <th class="border border-slate-300 px-2 py-1.5 text-left bg-slate-50">DAF-Aufbau &amp; Entlastung</th>
+                <td class="border border-slate-300 px-2 py-1.5">
+                  <strong>Material/Shore:</strong> ${escapeHtml(document.getElementById("dafMaterial").value || "Standard-Mehrschicht-DAF")} &nbsp;|&nbsp;
+                  <strong>Entlastungszonen:</strong> ${escapeHtml(document.getElementById("dafReliefZones").value || "Gemäß Pedographie/Blauabdruck")}
+                </td>
+              </tr>
+              <tr>
+                <th class="border border-slate-300 px-2 py-1.5 text-left bg-slate-50">Sohlen- &amp; Abrolltechnik</th>
+                <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(document.getElementById("soleDesign").value)}</td>
+              </tr>
+              <tr>
+                <th class="border border-slate-300 px-2 py-1.5 text-left bg-slate-50">Vorversorgung / Compliance</th>
+                <td class="border border-slate-300 px-2 py-1.5">Vorversorgung: ${prevSupply} | Umfeld/Compliance: ${compliance}</td>
+              </tr>
+              ${document.getElementById("techSpecNotes").value.trim() ? `
+              <tr>
+                <th class="border border-slate-300 px-2 py-1.5 text-left bg-slate-50">Werkstatt-Spezifikation</th>
+                <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(document.getElementById("techSpecNotes").value)}</td>
+              </tr>` : ""}
+            </table>
+          </div>
+
+          <!-- 4. Medizinisch-technische Begründung für Kostenträger / MD -->
+          <div class="mb-4 page-break-inside-avoid">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-slate-300 pb-1 mb-2">
+              4. Medizinisch-technische Begründung für Kostenträger / Medizinischen Dienst (MD)
+            </h2>
+            <div class="border border-slate-300 rounded p-3 text-xs leading-relaxed bg-white">
+              ${kvTextFormatted}
+            </div>
+          </div>
+
+          <!-- 5. Einweisung & Rechtssichere Unterschriften -->
+          <div class="page-break-inside-avoid">
+            <div class="bg-slate-50 border border-slate-300 rounded p-2.5 text-[11px] text-slate-700 mb-6">
+              <strong>Dokumentierte Patientenaufklärung &amp; Einweisung:</strong>
+              ${document.getElementById("eduDailyCheck").checked ? "&#9745; Tägliche Selbstkontrolle von Füßen und Schuhinnenraum auf Druckstellen/Fremdkörper; " : ""}
+              ${document.getElementById("eduBreakIn").checked ? "&#9745; Schrittweise Einlaufzeit (beginnend mit 30–60 Min., tägliche Hautkontrolle); " : ""}
+              ${document.getElementById("eduFollowUp").checked ? "&#9745; Verbindlicher Nachsorge-/Kontrolltermin im Meisterbetrieb vereinbart." : ""}
+            </div>
+
+            <div class="grid grid-cols-2 gap-10 pt-4 text-xs text-slate-600">
+              <div class="border-t border-slate-500 pt-1.5">
+                Ort, Datum / Unterschrift Versicherter (Aufklärung erhalten)
+              </div>
+              <div class="border-t border-slate-500 pt-1.5">
+                Stempel &amp; Unterschrift Orthopädietechniker- / OST-Meister
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Hilfsfunktionen
+      function getChecked(name) {
+        return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // ======================================================================
+      // PERSISTENZ (LOCALSTORAGE) & DEMO-FALL
+      // ======================================================================
+      function collectState() {
+        const inputs = {};
+        const checkboxes = {};
+        document.getElementById("otForm").querySelectorAll("input, select, textarea").forEach(el => {
+          if (el.type === "checkbox") {
+            if (el.name) {
+              if (!checkboxes[el.name]) checkboxes[el.name] = [];
+              if (el.checked) checkboxes[el.name].push(el.value);
+            } else if (el.id) {
+              checkboxes[el.id] = el.checked;
+            }
+          } else if (el.id) {
+            inputs[el.id] = el.value;
+          }
+        });
+        return { inputs, checkboxes, footMarkers, kvManuallyEdited };
+      }
+
+      function applyState(state) {
+        if (!state || !state.inputs) return;
+        const form = document.getElementById("otForm");
+        form.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+
+        Object.entries(state.inputs).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val;
+        });
+
+        if (state.checkboxes) {
+          Object.entries(state.checkboxes).forEach(([key, val]) => {
+            if (typeof val === "boolean") {
+              const el = document.getElementById(key);
+              if (el) el.checked = val;
+            } else if (Array.isArray(val)) {
+              document.querySelectorAll(`input[name="${key}"]`).forEach(cb => {
+                cb.checked = val.includes(cb.value);
+              });
+            }
+          });
+        }
+
+        footMarkers = Array.isArray(state.footMarkers) ? state.footMarkers : [];
+        kvManuallyEdited = Boolean(state.kvManuallyEdited);
+
+        renderFootMarkers();
+        recalculateAll();
+        renderA4Report();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
+          const t = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          document.getElementById("autoSaveLabel").textContent = `Gespeichert um ${t}`;
+        } catch (e) {}
+      }
+
+      function loadComplexDemoCase() {
+        const today = new Date().toISOString().slice(0, 10);
+        const demoState = {
+          kvManuallyEdited: false,
+          footMarkers: [
+            {
+              zoneId: "P_R_MFK1",
+              side: "Rechts",
+              view: "Plantar",
+              zoneLabel: "MFK I (Metatarsalköpfchen I)",
+              category: "narbe",
+              wagner: null,
+              armstrong: null,
+              note: "Z. n. Malum perforans (abgeheilt vor 4 Mon.), druckempfindliche Narbe -> 15° Shore Weichbettung + Aussparung"
+            },
+            {
+              zoneId: "P_R_MID",
+              side: "Rechts",
+              view: "Plantar",
+              zoneLabel: "Mittelfuß / Charcot-Basis plantar",
+              category: "entzuendung",
+              wagner: null,
+              armstrong: null,
+              note: "Leichte Überwärmung (+2,3 °C) und Schwellung Mittelfuß -> V. a. beginnende DNOAP / Charcot!"
+            },
+            {
+              zoneId: "D_R_TOES",
+              side: "Rechts",
+              view: "Dorsal",
+              zoneLabel: "Zehenrücken / Krallenzehen dorsal",
+              category: "deformitaet",
+              wagner: null,
+              armstrong: null,
+              note: "Krallenzehen Dig. II–IV -> hohe Zehenbox und weiches, dehnbares Vorderblatt erforderlich"
+            },
+            {
+              zoneId: "P_L_MFK5",
+              side: "Links",
+              view: "Plantar",
+              zoneLabel: "MFK V / Basis MFK V",
+              category: "hyperkeratose",
+              wagner: null,
+              armstrong: null,
+              note: "Ausgeprägte Schwiele / Präulkus am lateralen Vorfußrand -> Weichbettung + Lateralstütze"
+            }
+          ],
+          inputs: {
+            patName: "Kowalski, Gerhard",
+            patDob: "1956-08-12",
+            patInsurance: "AOK Niedersachsen",
+            patInsNumber: "K482910475",
+            patAddress: "Hafenstraße 44, 26382 Wilhelmshaven",
+            otMaster: "T. Janssen, Orthopädietechniker-Meister",
+            prescriber: "Dr. med. H. Bergmann (Diabetologe DDG / Fußambulanz)",
+            rxDate: today,
+            examDate: today,
+            icdCodes: "E11.74 (DM Typ 2 mit DFS), E11.61 (V. a. Charcot-Arthropathie), G63.2 (PNP), I70.21 (pAVK links)",
+            supplyReason: "Akutversorgung / Ulkusentlastung (Sofortmaßnahme)",
+            dmDuration: "Diabetes mellitus Typ 2 seit 19 Jahren (ICT)",
+            prevSupply: "Bisher handelsübliche Konfektionsschuhe mit dünner Schaumstoffeinlage (völlig unzureichend, zu flache Zehenbox).",
+            complianceStatus: "Patient einsichtig, aber eingeschränkte Feinmotorik (Klettverschlüsse nötig) und leichte Retinopathie (Ehefrau unterstützt bei Fußkontrolle).",
+            pulseAdpR: "tastbar",
+            pulseAtpR: "abgeschwächt",
+            abiR: "0.94",
+            rekapR: "< 2 Sek. (normal)",
+            trophikR: "Überwärmt / gerötet",
+            vibR: "2",
+            tempR: "aufgehoben",
+            asrR: "erloschen",
+            pulseAdpL: "abgeschwächt",
+            pulseAtpL: "nicht tastbar",
+            abiL: "0.72",
+            rekapL: "2–3 Sek. (verzögert)",
+            trophikL: "Kühl, blass/livide",
+            vibL: "3",
+            tempL: "abgeschwächt",
+            asrL: "erloschen",
+            tempValR: "31.8",
+            tempValL: "29.5",
+            proprioception: "Leicht gestört, unsicher bei geschlossenen Augen",
+            fallRisk: "Mäßig (moderater Abrollwinkel, breite Auftrittsfläche)",
+            hindfootR: "R: Valgus (Knickfuß)",
+            hindfootL: "L: Neutral (0°)",
+            archStatus: "Senk-/Spreizfuß bds. (Quergewölbe abgeflacht)",
+            romAnkle: "Eingeschränkte Dorsalextension (< 5°, Achillessehnenverkürzung)",
+            legLengthDiff: "Keine klinisch relevante BLD",
+            mobilityGrade: "Limitierter Außengänger (200–1.000 m)",
+            gaitNotes: "Schonhinken rechts, vermehrte Belastung des lateralen Vorfußes links (MFK V).",
+            dafMaterial: "3-Schicht-DAF: 15° Shore PPT-Deckschicht (perforiert), 25° Shore EVA-Zwischenschicht, 35° Shore EVA-Stabilisierungsschale",
+            dafReliefZones: "Gezielte Weichbettung/Aussparung MFK I rechts (Narbe) und MFK V links (Hyperkeratose), retrokapitale Abstützung",
+            soleDesign: "Mittelfußrolle / Rigide Sohle (Charcot / OSG-Entlastung)",
+            techSpecNotes: "Akut rechts Ruhigstellung mittels Zweischalen-Orthese / Therapie-Walker bis zur ärztlichen Abklärung der Überwärmung (+2,3 °C, V. a. DNOAP). Parallel Vorbereitung Maßschuhversorgung / Schutzschuh mit Klettverschlüssen und Pedographie-Kontrolle."
+          },
+          checkboxes: {
+            mfR_d1: false, mfR_mfk1: false, mfR_mfk3: false, mfR_mfk5: true, mfR_heel: true,
+            mfL_d1: false, mfL_mfk1: true, mfL_mfk3: true, mfL_mfk5: false, mfL_heel: true,
+            manualCharcotActive: true,
+            manualCharcotInactive: false,
+            aidPg31: [
+              "Orthopädischer Maßschuh (Paar) inkl. DAF und individueller Leistenanfertigung",
+              "Vollkontakt-Entlastungsorthese / Therapie-Walker (TCC-Äquivalent)"
+            ],
+            aidPg23: [
+              "Unterschenkel-Fuß-Orthese (AFO) / Zweischalen-Orthese in Vollkontakttechnik (DNOAP / Charcot)"
+            ],
+            aidOther: [
+              "Diabetiker-Schutzstrümpfe (nahtfrei, ohne einschnürenden Komfortbund)"
+            ],
+            eduDailyCheck: true,
+            eduBreakIn: true,
+            eduFollowUp: true
+          }
+        };
+
+        applyState(demoState);
+        saveState();
+        showToast("Komplexer OT-Demo-Fall (Z. n. Ulkus, PNP, pAVK links, V. a. DNOAP) geladen!");
+      }
+
+      // Event-Initialisierung
+      document.addEventListener("DOMContentLoaded", () => {
+        initFootSchemaUI();
+        document.getElementById("examDate").value = new Date().toISOString().slice(0, 10);
+
+        // ICD-10 Schnell-Chips
+        document.querySelectorAll(".icd-chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const inp = document.getElementById("icdCodes");
+            const code = btn.getAttribute("data-icd");
+            inp.value = inp.value.trim() ? `${inp.value.trim()}, ${code}` : code;
+            recalculateAll();
+            saveState();
+          });
+        });
+
+        // KV-Text manuell bearbeitet markieren
+        document.getElementById("kvJustificationText").addEventListener("input", () => {
+          kvManuallyEdited = true;
+          saveState();
+        });
+
+        document.getElementById("btnRegenerateKv").addEventListener("click", () => {
+          kvManuallyEdited = false;
+          recalculateAll();
+          renderA4Report();
+          saveState();
+          showToast("KV-Begründung aus aktuellem Befund neu erstellt");
+        });
+
+        // Form-Events
+        const form = document.getElementById("otForm");
+        form.addEventListener("input", (e) => {
+          if (e.target.id === "kvJustificationText") return;
+          recalculateAll();
+          saveState();
+        });
+        form.addEventListener("change", () => {
+          recalculateAll();
+          saveState();
+        });
+
+        // Header Buttons
+        document.getElementById("btnLoadDemo").addEventListener("click", loadComplexDemoCase);
+        document.getElementById("btnCopyKv").addEventListener("click", copyKvText);
+        document.getElementById("btnPrintDoc").addEventListener("click", () => {
+          renderA4Report();
+          window.print();
+        });
+
+        // Reset Modal
+        const resetModal = document.getElementById("resetModal");
+        document.getElementById("btnOpenReset").addEventListener("click", () => {
+          resetModal.classList.remove("hidden");
+          resetModal.classList.add("flex");
+        });
+        document.getElementById("btnCancelReset").addEventListener("click", () => {
+          resetModal.classList.add("hidden");
+          resetModal.classList.remove("flex");
+        });
+        document.getElementById("btnConfirmReset").addEventListener("click", () => {
+          document.getElementById("otForm").reset();
+          document.getElementById("examDate").value = new Date().toISOString().slice(0, 10);
+          ["mfR_d1","mfR_mfk1","mfR_mfk3","mfR_mfk5","mfR_heel","mfL_d1","mfL_mfk1","mfL_mfk3","mfL_mfk5","mfL_heel","eduDailyCheck","eduBreakIn","eduFollowUp"].forEach(id => {
+            document.getElementById(id).checked = true;
+          });
+          footMarkers = [];
+          kvManuallyEdited = false;
+          localStorage.removeItem(STORAGE_KEY);
+          renderFootMarkers();
+          recalculateAll();
+          renderA4Report();
+          resetModal.classList.add("hidden");
+          resetModal.classList.remove("flex");
+          showToast("Neuer leerer Befundbogen bereit");
+        });
+
+        // JSON Modal
+        const jsonModal = document.getElementById("jsonModal");
+        const jsonArea = document.getElementById("jsonArea");
+        document.getElementById("btnOpenJson").addEventListener("click", () => {
+          jsonArea.value = JSON.stringify(collectState(), null, 2);
+          jsonModal.classList.remove("hidden");
+          jsonModal.classList.add("flex");
+        });
+        document.getElementById("btnCloseJson").addEventListener("click", () => {
+          jsonModal.classList.add("hidden");
+          jsonModal.classList.remove("flex");
+        });
+        document.getElementById("btnDownloadJson").addEventListener("click", () => {
+          const blob = new Blob([jsonArea.value], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const name = (document.getElementById("patName").value || "OT_DiabCare").replace(/[^a-zA-Z0-9_-]/g, "_");
+          a.href = url;
+          a.download = `OT-DiabCare_${name}_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("JSON-Datei heruntergeladen");
+        });
+        document.getElementById("btnImportJson").addEventListener("click", () => {
+          try {
+            const data = JSON.parse(jsonArea.value);
+            applyState(data);
+            saveState();
+            jsonModal.classList.add("hidden");
+            jsonModal.classList.remove("flex");
+            showToast("Fall erfolgreich aus JSON geladen!");
+          } catch (err) {
+            showToast("Ungültiges JSON-Format");
+          }
+        });
+
+        // Gespeicherten Zustand laden
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            applyState(JSON.parse(saved));
+          } else {
+            recalculateAll();
+            renderA4Report();
+          }
+        } catch (e) {
+          recalculateAll();
+          renderA4Report();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
